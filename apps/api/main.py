@@ -2,12 +2,14 @@ import os
 import sqlite3
 from collections.abc import Generator
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict
 
+from services.agent.orchestrator import susun_saran
 from services.agent.planner import plan_task
+from services.llm.adapter import LLMClient, buat_llm
 from services.storage.db import (
     create_task,
     get_profile,
@@ -127,6 +129,11 @@ def get_koneksi() -> Generator[sqlite3.Connection, None, None]:
         yield koneksi
     finally:
         koneksi.close()
+
+
+def get_llm() -> LLMClient:
+    """Dependency penyedia klien LLM agar mudah di-override saat pengujian."""
+    return buat_llm()
 
 
 def get_user_saat_ini(
@@ -297,6 +304,33 @@ class TaskOut(BaseModel):
     status: str
     status_rencana: str
     blok: list[BlokOut]
+
+
+class TaskAdviceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    slot_kosong: list[SlotIn]
+    maks_blok_menit: int = 60
+    k: int = 2
+
+
+class KartuStrategiOut(BaseModel):
+    id: str
+    modalitas: str
+    judul: str
+    deskripsi: str
+    langkah: list[str]
+    cocok_untuk: str
+    contoh: str
+    sumber: str | None = None
+
+
+class TaskAdviceResponse(BaseModel):
+    rencana: PlanResponse
+    kartu: list[KartuStrategiOut]
+    penjelasan: str
+    sumber_penjelasan: Literal["llm", "templat"]
+    jejak: list[dict[str, Any]]
 
 
 def _format_task_out(tugas: dict) -> dict:
@@ -477,3 +511,49 @@ def confirm_task_plan_endpoint(
             status_code=500, detail="Tugas gagal dimuat setelah penjadwalan."
         )
     return _format_task_out(tugas_terbaru)
+
+
+@app.post("/api/v1/tasks/{tugas_id}/advice", response_model=TaskAdviceResponse)
+def advice_task_endpoint(
+    tugas_id: int,
+    req: TaskAdviceRequest,
+    user_terautentikasi: str = Depends(get_user_saat_ini),
+    koneksi: sqlite3.Connection = Depends(get_koneksi),
+    llm: LLMClient = Depends(get_llm),
+):
+    tugas = get_task(koneksi, tugas_id=tugas_id)
+    if tugas is None or tugas["user_id"] != user_terautentikasi:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Tugas dengan id {tugas_id} tidak ditemukan.",
+        )
+
+    if tugas["status"] == "SELESAI":
+        raise HTTPException(
+            status_code=409,
+            detail="Tugas yang sudah SELESAI tidak dapat dimintakan saran.",
+        )
+
+    profil = get_profile(koneksi, user_id=user_terautentikasi)
+    skor_vark = profil["skor"] if profil is not None else None
+    slot_tuples = [(slot.mulai, slot.selesai) for slot in req.slot_kosong]
+
+    try:
+        hasil = susun_saran(
+            tugas=tugas,
+            slot_kosong=slot_tuples,
+            skor_vark=skor_vark,
+            llm=llm,
+            k=req.k,
+            maks_blok_menit=req.maks_blok_menit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return TaskAdviceResponse(
+        rencana=_format_plan_response(hasil["rencana"]),
+        kartu=[KartuStrategiOut(**item) for item in hasil["kartu"]],
+        penjelasan=hasil["penjelasan"],
+        sumber_penjelasan=hasil["sumber_penjelasan"],
+        jejak=hasil["jejak"],
+    )
