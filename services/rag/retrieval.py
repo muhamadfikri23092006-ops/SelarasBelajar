@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from services.tools.effort import MENIT_DASAR
+
 DEFAULT_CARDS_PATH = (
     Path(__file__).resolve().parents[2] / "knowledge" / "strategy_cards.json"
 )
@@ -56,6 +58,7 @@ def muat_kartu(path: str | Path = DEFAULT_CARDS_PATH) -> list[dict[str, Any]]:
     if not isinstance(data_mentah, list):
         raise ValueError("Isi berkas kartu harus berupa list JSON.")
 
+    jenis_tugas_sah = set(MENIT_DASAR.keys())
     hasil: list[dict[str, Any]] = []
     id_terlihat: set[str] = set()
 
@@ -106,7 +109,17 @@ def muat_kartu(path: str | Path = DEFAULT_CARDS_PATH) -> list[dict[str, Any]]:
         elif isinstance(jenis_tugas_mentah, list) and all(
             isinstance(j, str) for j in jenis_tugas_mentah
         ):
-            jenis_tugas = [j.strip().lower() for j in jenis_tugas_mentah if j.strip()]
+            jenis_tugas = []
+            for nilai_mentah in jenis_tugas_mentah:
+                nilai_bersih = nilai_mentah.strip().lower()
+                if not nilai_bersih:
+                    continue
+                if nilai_bersih not in jenis_tugas_sah:
+                    raise ValueError(
+                        f"Nilai jenis_tugas '{nilai_mentah}' tidak valid pada kartu '{id_kartu}'. "
+                        f"Pilihan sah: {sorted(jenis_tugas_sah)}."
+                    )
+                jenis_tugas.append(nilai_bersih)
         else:
             raise ValueError(
                 f"Field 'jenis_tugas' harus berupa list string pada kartu '{id_kartu}'."
@@ -160,11 +173,17 @@ def retrieve(
 
     sumber_kartu = muat_kartu() if kartu is None else list(kartu)
 
-    jenis_normal = jenis.strip().lower() if isinstance(jenis, str) and jenis.strip() else None
+    jenis_normal = (
+        jenis.strip().lower() if isinstance(jenis, str) and jenis.strip() else None
+    )
 
     kandidat: list[tuple[int, float, str, dict[str, Any]]] = []
     for item in sumber_kartu:
-        jenis_kartu = [j.strip().lower() for j in item.get("jenis_tugas", []) if isinstance(j, str) and j.strip()]
+        jenis_kartu = [
+            j.strip().lower()
+            for j in item.get("jenis_tugas", [])
+            if isinstance(j, str) and j.strip()
+        ]
 
         if jenis_normal is None:
             prioritas_jenis = 0

@@ -15,8 +15,9 @@ def _kartu_mentah_valid(
     how_to_apply: list[str] | None = None,
     suitable_for: str = "Cocok untuk uji.",
     example_for_college_task: str = "Contoh tugas kuliah.",
+    jenis_tugas: list[str] | None = None,
 ) -> dict:
-    return {
+    data: dict = {
         "id": id_kartu,
         "modality": modality,
         "strategy_name": strategy_name,
@@ -25,6 +26,9 @@ def _kartu_mentah_valid(
         "suitable_for": suitable_for,
         "example_for_college_task": example_for_college_task,
     }
+    if jenis_tugas is not None:
+        data["jenis_tugas"] = jenis_tugas
+    return data
 
 
 def _tulis_json(tmp_path, data: list[dict]):
@@ -47,8 +51,8 @@ def test_muat_kartu_berkas_asli_20_kartu_dan_modalitas_valid():
         assert isinstance(item["langkah"], list) and len(item["langkah"]) > 0
         assert isinstance(item["cocok_untuk"], str)
         assert isinstance(item["contoh"], str)
-        assert item["jenis_tugas"] == []
-        assert item["sumber"] is None
+        assert isinstance(item["jenis_tugas"], list)
+        assert item["sumber"] is None or isinstance(item["sumber"], str)
 
 
 # 2. Pemetaan modalitas (Aural/Auditory -> aural, dan seterusnya) pakai berkas kecil di tmp_path
@@ -118,6 +122,38 @@ def test_muat_kartu_id_duplikat_value_error(tmp_path):
         muat_kartu(berkas)
 
 
+# 3b. Validasi jenis_tugas di muat_kartu (Tugas 22b)
+def test_muat_kartu_jenis_tugas_asing_value_error_memuat_id_dan_nilai(tmp_path):
+    berkas = _tulis_json(
+        tmp_path,
+        [_kartu_mentah_valid(id_kartu="K99", jenis_tugas=["ngawur"])],
+    )
+    with pytest.raises(ValueError) as exc_info:
+        muat_kartu(berkas)
+
+    pesan = str(exc_info.value)
+    assert "K99" in pesan
+    assert "ngawur" in pesan
+
+
+def test_muat_kartu_jenis_tugas_dinormalisasi_strip_dan_huruf_kecil(tmp_path):
+    berkas = _tulis_json(
+        tmp_path,
+        [_kartu_mentah_valid(id_kartu="K10", jenis_tugas=["rangkuman", " Kuis "])],
+    )
+    hasil = muat_kartu(berkas)
+    assert hasil[0]["jenis_tugas"] == ["rangkuman", "kuis"]
+
+
+def test_muat_kartu_jenis_tugas_kosong_valid(tmp_path):
+    berkas = _tulis_json(
+        tmp_path,
+        [_kartu_mentah_valid(id_kartu="K11", jenis_tugas=[])],
+    )
+    hasil = muat_kartu(berkas)
+    assert hasil[0]["jenis_tugas"] == []
+
+
 # 4. Urutan mengikuti skor VARK dominan
 def test_retrieve_urutan_mengikuti_skor_vark_dominan():
     kartu_uji = [
@@ -164,7 +200,7 @@ def test_retrieve_seri_diurutkan_menurut_id():
 def test_retrieve_filter_jenis_eksplisit_umum_dan_tidak_cocok():
     kartu_uji = [
         {"id": "V01", "modalitas": "visual", "judul": "Umum", "deskripsi": "", "langkah": ["1"], "cocok_untuk": "", "contoh": "", "jenis_tugas": [], "sumber": None},
-        {"id": "V02", "modalitas": "visual", "judul": "Tidak Cocok", "deskripsi": "", "langkah": ["1"], "cocok_untuk": "", "contoh": "", "jenis_tugas": ["coding"], "sumber": None},
+        {"id": "V02", "modalitas": "visual", "judul": "Tidak Cocok", "deskripsi": "", "langkah": ["1"], "cocok_untuk": "", "contoh": "", "jenis_tugas": ["kuis"], "sumber": None},
         {"id": "V03", "modalitas": "visual", "judul": "Eksplisit", "deskripsi": "", "langkah": ["1"], "cocok_untuk": "", "contoh": "", "jenis_tugas": ["rangkuman", "makalah"], "sumber": None},
     ]
     skor = {"visual": 8, "aural": 4, "read_write": 4, "kinestetik": 4}
