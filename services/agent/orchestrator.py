@@ -3,8 +3,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from services.agent.guardrails import periksa_penjelasan
 from services.agent.planner import plan_task
-from services.llm.adapter import LLMClient
+from services.llm.adapter import LLMClient, LLMError
 from services.rag.retrieval import retrieve
 
 _SISTEM_PROMPT = (
@@ -115,7 +116,7 @@ def susun_saran(
     k: int = 2,
     maks_blok_menit: int = 60,
 ) -> dict[str, Any]:
-    """Menjalankan alur deterministik plan_task -> retrieve -> penjelasan."""
+    """Menjalankan alur deterministik plan_task -> retrieve -> penjelasan dengan guardrail & fallback."""
     slot_salinan = list(slot_kosong)
     kartu_masukan = list(kartu) if kartu is not None else None
 
@@ -141,16 +142,33 @@ def susun_saran(
         {"langkah": "retrieve", "kartu_id": [item["id"] for item in kartu_terpilih]},
     ]
 
-    # 3. Penyusunan penjelasan (LLM hanya untuk TERJADWAL, sisanya templat)
+    # 3. Penyusunan penjelasan (LLM hanya untuk TERJADWAL dengan guardrail & fallback)
     if rencana["status"] == "TERJADWAL":
         prompt_pengguna = _bangun_prompt_pengguna(
             jenis=tugas["jenis"],
             rencana=rencana,
             kartu=kartu_terpilih,
         )
-        penjelasan = llm.generate(sistem=_SISTEM_PROMPT, pengguna=prompt_pengguna)
-        sumber_penjelasan = "llm"
-        jejak.append({"langkah": "llm"})
+        prompt_gabungan = f"{_SISTEM_PROMPT}\n{prompt_pengguna}"
+
+        try:
+            kandidat = llm.generate(sistem=_SISTEM_PROMPT, pengguna=prompt_pengguna)
+        except LLMError:
+            jejak.append({"langkah": "llm_gagal"})
+            penjelasan = buat_penjelasan_templat(rencana, kartu_terpilih)
+            sumber_penjelasan = "templat"
+            jejak.append({"langkah": "templat"})
+        else:
+            lolos, alasan = periksa_penjelasan(kandidat, prompt=prompt_gabungan)
+            if lolos:
+                penjelasan = kandidat
+                sumber_penjelasan = "llm"
+                jejak.append({"langkah": "llm"})
+            else:
+                jejak.append({"langkah": "llm_ditolak", "alasan": alasan})
+                penjelasan = buat_penjelasan_templat(rencana, kartu_terpilih)
+                sumber_penjelasan = "templat"
+                jejak.append({"langkah": "templat"})
     else:
         penjelasan = buat_penjelasan_templat(rencana, kartu_terpilih)
         sumber_penjelasan = "templat"
