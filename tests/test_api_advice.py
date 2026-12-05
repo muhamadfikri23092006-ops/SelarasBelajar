@@ -295,3 +295,28 @@ def test_advice_menggunakan_skor_vark_dari_profil(client):
     kartu = resp.json()["kartu"]
     assert len(kartu) == 2
     assert kartu[0]["modalitas"] == "aural"
+
+# 10. Ujung ke ujung (Tugas 19): MockLLM(gagal=True) lewat dependency_overrides -> 200, sumber_penjelasan == "templat"
+def test_advice_llm_gagal_fallback_templat_200(client):
+    headers = buat_profil_dengan_token(client, user_id="u01")
+    tugas_id = _buat_tugas(client, headers)
+
+    mock = MockLLM(balasan="Tidak akan tampil", gagal=True)
+    app.dependency_overrides[get_llm] = lambda: mock
+
+    resp = client.post(
+        f"/api/v1/tasks/{tugas_id}/advice",
+        headers=headers,
+        json={"slot_kosong": _slot_cukup_json()},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["sumber_penjelasan"] == "templat"
+    assert isinstance(data["penjelasan"], str) and data["penjelasan"].strip()
+    assert len(mock.panggilan) == 1
+    assert [j["langkah"] for j in data["jejak"]] == [
+        "plan_task",
+        "retrieve",
+        "llm_gagal",
+        "templat",
+    ]
