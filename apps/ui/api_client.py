@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 import json
 from typing import Any
 from urllib.parse import quote
@@ -47,6 +48,23 @@ _PETA_STATUS_ERROR: dict[int, type[SelarasAPIError]] = {
     409: Konflik,
     422: DataTidakValid,
 }
+
+
+def _path_tugas(tugas_id: Any, akhiran: str = "") -> str:
+    if not (isinstance(tugas_id, int) and not isinstance(tugas_id, bool)):
+        raise ValueError(f"tugas_id harus berupa integer, bukan {type(tugas_id).__name__}.")
+    return f"/api/v1/tasks/{tugas_id}{akhiran}"
+
+
+def _slot_ke_json(slot_kosong: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    hasil: list[dict[str, Any]] = []
+    for slot in slot_kosong:
+        item_baru = {
+            kunci: (nilai.isoformat() if isinstance(nilai, datetime) else nilai)
+            for kunci, nilai in slot.items()
+        }
+        hasil.append(item_baru)
+    return hasil
 
 
 class SelarasClient:
@@ -195,3 +213,98 @@ class SelarasClient:
         if not isinstance(hasil, dict):
             raise SelarasAPIError("Respons profil harus berupa objek JSON.")
         return hasil
+
+    def buat_tugas(
+        self,
+        *,
+        judul: str,
+        jenis: str,
+        bobot: int,
+        tenggat: datetime | str,
+        matkul: str = "",
+    ) -> dict[str, Any]:
+        tenggat_iso = tenggat.isoformat() if isinstance(tenggat, datetime) else tenggat
+        return self._kirim(  # type: ignore[return-value]
+            "POST",
+            "/api/v1/tasks",
+            perlu_token=True,
+            json_body={
+                "judul": judul,
+                "matkul": matkul,
+                "jenis": jenis,
+                "bobot": bobot,
+                "tenggat": tenggat_iso,
+            },
+        )
+
+    def daftar_tugas(self) -> list[dict[str, Any]]:
+        return self._kirim(  # type: ignore[return-value]
+            "GET",
+            "/api/v1/tasks",
+            perlu_token=True,
+        )
+
+    def ambil_tugas(self, tugas_id: int) -> dict[str, Any]:
+        return self._kirim(  # type: ignore[return-value]
+            "GET",
+            _path_tugas(tugas_id),
+            perlu_token=True,
+        )
+
+    def ubah_status(self, tugas_id: int, status: str) -> dict[str, Any]:
+        return self._kirim(  # type: ignore[return-value]
+            "PATCH",
+            _path_tugas(tugas_id),
+            perlu_token=True,
+            json_body={"status": status},
+        )
+
+    def preview_jadwal(
+        self,
+        tugas_id: int,
+        slot_kosong: list[dict[str, Any]],
+        maks_blok_menit: int = 60,
+    ) -> dict[str, Any]:
+        return self._kirim(  # type: ignore[return-value]
+            "POST",
+            _path_tugas(tugas_id, "/plan/preview"),
+            perlu_token=True,
+            json_body={
+                "slot_kosong": _slot_ke_json(slot_kosong),
+                "maks_blok_menit": maks_blok_menit,
+            },
+        )
+
+    def konfirmasi_jadwal(
+        self,
+        tugas_id: int,
+        slot_kosong: list[dict[str, Any]],
+        maks_blok_menit: int = 60,
+    ) -> dict[str, Any]:
+        return self._kirim(  # type: ignore[return-value]
+            "POST",
+            _path_tugas(tugas_id, "/plan/confirm"),
+            perlu_token=True,
+            json_body={
+                "slot_kosong": _slot_ke_json(slot_kosong),
+                "maks_blok_menit": maks_blok_menit,
+            },
+        )
+
+    def minta_saran(
+        self,
+        tugas_id: int,
+        slot_kosong: list[dict[str, Any]],
+        maks_blok_menit: int = 60,
+        k: int = 2,
+    ) -> dict[str, Any]:
+        return self._kirim(  # type: ignore[return-value]
+            "POST",
+            _path_tugas(tugas_id, "/advice"),
+            perlu_token=True,
+            json_body={
+                "slot_kosong": _slot_ke_json(slot_kosong),
+                "maks_blok_menit": maks_blok_menit,
+                "k": k,
+            },
+        )
