@@ -133,6 +133,9 @@ def test_kekurangan_menit_menghitung_selisih_non_negatif(
     }
     assert kekurangan_menit(rencana) == expected_kurang
 
+def test_kekurangan_menit_kunci_hilang_melempar_key_error():
+    with pytest.raises(KeyError):
+        kekurangan_menit({"estimasi_menit": 60})
 
 # 5. format_blok(blok)
 @pytest.mark.parametrize(

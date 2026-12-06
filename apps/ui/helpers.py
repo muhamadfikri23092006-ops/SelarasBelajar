@@ -86,8 +86,8 @@ def bisa_dikonfirmasi(rencana: dict[str, Any]) -> bool:
 
 def kekurangan_menit(rencana: dict[str, Any]) -> int:
     """Menghitung selisih kekurangan waktu belajar dalam menit (minimal 0)."""
-    estimasi = int(rencana.get("estimasi_menit", 0))
-    tersedia = int(rencana.get("menit_tersedia", 0))
+    estimasi = int(rencana["estimasi_menit"])
+    tersedia = int(rencana["menit_tersedia"])
     return max(0, estimasi - tersedia)
 
 
