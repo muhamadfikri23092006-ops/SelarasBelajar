@@ -12,14 +12,17 @@ from apps.ui.api_client import (
 )
 from apps.ui.helpers import (
     aman_html,
+    ambil_base_url,
+    bersihkan_user_id,
     bisa_dikonfirmasi,
     buat_slot_kosong,
     format_blok,
     kekurangan_menit,
     pesan_error_ramah,
     petakan_skor_vark,
+    preferensi_dominan,
+    skor_server_ke_ui,
 )
-
 
 # 1. petakan_skor_vark(skor_ui) — sesuai kunci asli di apps/ui/data.py
 def test_petakan_skor_vark_memetakan_kunci_ui_ke_kunci_server():
@@ -189,3 +192,112 @@ def test_aman_html_mengescape_tag_berbahaya():
 
     assert "<script>" not in keluaran
     assert "&lt;script&gt;" in keluaran
+
+# U3-1. bersihkan_user_id(teks)
+@pytest.mark.parametrize(
+    "masukan,expected",
+    [
+        ("  fikri_01-ubj.id  ", "fikri_01-ubj.id"),
+        ("abc", "abc"),
+        ("a" * 32, "a" * 32),
+    ],
+)
+def test_bersihkan_user_id_valid_menghapus_spasi_tepi(masukan, expected):
+    assert bersihkan_user_id(masukan) == expected
+
+
+@pytest.mark.parametrize(
+    "masukan_tidak_valid",
+    [
+        "",          # kosong
+        "  ",        # spasi saja
+        "ab",        # terlalu pendek (< 3)
+        "a" * 33,    # terlalu panjang (> 32)
+        "fikri 01",  # spasi di tengah
+        "fikri/01",  # mengandung slash
+        "fikri?id=1",  # mengandung tanda tanya
+        "fikri@mail",  # karakter selain huruf/angka/-/_/.
+    ],
+)
+def test_bersihkan_user_id_tidak_valid_melempar_value_error(masukan_tidak_valid):
+    with pytest.raises(ValueError):
+        bersihkan_user_id(masukan_tidak_valid)
+
+
+# U3-2. ambil_base_url(env)
+@pytest.mark.parametrize(
+    "env,expected",
+    [
+        ({"SELARAS_API_URL": "http://localhost:9000/"}, "http://localhost:9000"),
+        ({}, "http://127.0.0.1:8000"),
+        ({"SELARAS_API_URL": ""}, "http://127.0.0.1:8000"),
+        ({"SELARAS_API_URL": "   "}, "http://127.0.0.1:8000"),
+    ],
+)
+def test_ambil_base_url_membaca_env_atau_default(env, expected):
+    assert ambil_base_url(env) == expected
+
+
+# U3-3. skor_server_ke_ui(skor) & bolak-balik dengan petakan_skor_vark
+def test_skor_server_ke_ui_dan_bolak_balik_dengan_petakan_skor_vark():
+    skor_ui_awal = {
+        "Visual": 6,
+        "Aural": 3,
+        "Read/Write": 5,
+        "Kinesthetic": 2,
+    }
+    skor_server = petakan_skor_vark(skor_ui_awal)
+    skor_ui_kembali = skor_server_ke_ui(skor_server)
+
+    assert set(skor_ui_kembali.keys()) == {
+        "Visual",
+        "Aural",
+        "Read/Write",
+        "Kinesthetic",
+    }
+    assert skor_ui_kembali == skor_ui_awal
+    assert petakan_skor_vark(skor_ui_kembali) == skor_server
+
+
+@pytest.mark.parametrize(
+    "skor_salah",
+    [
+        {"visual": 4, "aural": 3, "read_write": 2},  # kurang kinestetik
+        {"visual": 4, "aural": 3, "read": 2, "kinestetik": 1},  # kunci asing
+        {
+            "visual": 4,
+            "aural": 3,
+            "read_write": 2,
+            "kinestetik": 1,
+            "extra": 0,
+        },
+    ],
+)
+def test_skor_server_ke_ui_kunci_salah_melempar_value_error(skor_salah):
+    with pytest.raises(ValueError):
+        skor_server_ke_ui(skor_salah)
+
+
+# U3-4. preferensi_dominan(skor_ui)
+@pytest.mark.parametrize(
+    "skor_ui,expected",
+    [
+        # Normal: satu pemenang tertinggi
+        (
+            {"Visual": 2, "Aural": 7, "Read/Write": 4, "Kinesthetic": 3},
+            "Aural",
+        ),
+        # Seri semua sama -> urutan tetap Visual
+        (
+            {"Visual": 4, "Aural": 4, "Read/Write": 4, "Kinesthetic": 4},
+            "Visual",
+        ),
+        # Seri antara Aural dan Kinesthetic -> Aural menang karena urutan tetap
+        (
+            {"Visual": 1, "Aural": 5, "Read/Write": 2, "Kinesthetic": 5},
+            "Aural",
+        ),
+    ],
+)
+def test_preferensi_dominan_normal_dan_seri(skor_ui, expected):
+    assert preferensi_dominan(skor_ui) == expected

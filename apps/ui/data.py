@@ -171,27 +171,51 @@ def calculate_vark_scores(answers: dict[int, str]) -> tuple[dict[str, int], str]
     dominant = max(scores, key=lambda k: scores[k])
     return scores, dominant
 
+CONTOH_PROFIL_UJI = {
+    "name": "Intan Permata Sari",
+    "study_program": "Teknik Informatika",
+    "semester": "Semester 5",
+    "vark_scores": {"Visual": 5, "Aural": 3, "Read/Write": 4, "Kinesthetic": 2},
+    "dominant_preference": "Visual",
+    "max_block_minutes": 60,
+    "has_tested": True,
+}
+
+
+def profil_tamu_default() -> dict:
+    """Profil bawaan saat pengguna belum login (mode Tamu)."""
+    return {
+        "name": "Tamu",
+        "study_program": "Informatika",
+        "semester": "Mahasiswa",
+        "vark_scores": {"Visual": 0, "Aural": 0, "Read/Write": 0, "Kinesthetic": 0},
+        "dominant_preference": "Belum Dites",
+        "max_block_minutes": 60,
+        "has_tested": False,
+    }
 
 def init_session_state():
     """Inisialisasi seluruh st.session_state yang dibutuhkan UI."""
     now = datetime.now()
     today_base = datetime(now.year, now.month, now.day, 8, 0)
 
-    # 1. State Profil Mahasiswa
+    # 1. State Profil Mahasiswa (default Tamu sebelum login)
     if "user" not in st.session_state:
-        st.session_state.user = {
-            "name": "Intan Citra Permatasari",
-            "study_program": "Teknik Informatika",
-            "semester": 5,
-            "has_tested": True,
-            "vark_scores": {"Visual": 5, "Aural": 3, "Read/Write": 4, "Kinesthetic": 2},
-            "dominant_preference": "Visual",
-            "max_block_minutes": 60,
-        }
+        st.session_state.user = profil_tamu_default()
+
+    # 1b. State Autentikasi API
+    if "auth" not in st.session_state:
+        st.session_state.auth = None
+
+    if "token_tampil" not in st.session_state:
+        st.session_state.token_tampil = None
+
+    if "token_disimpan" not in st.session_state:
+        st.session_state.token_disimpan = False
 
     # 2. State Navigasi
     if "current_page" not in st.session_state:
-        st.session_state.current_page = "Dashboard"
+        st.session_state.current_page = "Landing"
 
     # 3. State Tugas (Data Awal Realistis Akademik)
     if "tasks" not in st.session_state:
