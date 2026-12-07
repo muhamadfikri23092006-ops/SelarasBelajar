@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date, datetime, time
 import html
+import os
+import re
 from typing import Any
 
 from apps.ui.api_client import (
@@ -40,12 +43,46 @@ _NAMA_BULAN = (
     "Des",
 )
 
+_URUTAN_KUNCI_UI: tuple[str, ...] = (
+    "Visual",
+    "Aural",
+    "Read/Write",
+    "Kinesthetic",
+)
+
 _PETA_KUNCI_VARK: dict[str, str] = {
     "Visual": "visual",
     "Aural": "aural",
     "Read/Write": "read_write",
     "Kinesthetic": "kinestetik",
 }
+
+_PETA_KUNCI_SERVER_KE_UI: dict[str, str] = {
+    kunci_server: kunci_ui for kunci_ui, kunci_server in _PETA_KUNCI_VARK.items()
+}
+
+_POLA_USER_ID = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
+
+
+def bersihkan_user_id(teks: str) -> str:
+    """Membersihkan spasi tepi user_id dan memvalidasi karakter serta panjang (3-32)."""
+    if not isinstance(teks, str):
+        raise ValueError("User ID harus berupa teks.")
+    bersih = teks.strip()
+    if not _POLA_USER_ID.fullmatch(bersih):
+        raise ValueError(
+            "User ID harus 3-32 karakter dan hanya boleh memuat huruf, angka, '-', '_', atau '.'."
+        )
+    return bersih
+
+
+def ambil_base_url(env: Mapping[str, str] | None = None) -> str:
+    """Membaca SELARAS_API_URL dari environment, default ke http://127.0.0.1:8000."""
+    sumber = os.environ if env is None else env
+    nilai = sumber.get("SELARAS_API_URL", "").strip()
+    if not nilai:
+        return "http://127.0.0.1:8000"
+    return nilai.rstrip("/")
 
 
 def petakan_skor_vark(skor_ui: dict[str, int]) -> dict[str, int]:
@@ -59,6 +96,30 @@ def petakan_skor_vark(skor_ui: dict[str, int]) -> dict[str, int]:
         kunci_server: int(skor_ui[kunci_ui])
         for kunci_ui, kunci_server in _PETA_KUNCI_VARK.items()
     }
+
+
+def skor_server_ke_ui(skor: dict[str, int]) -> dict[str, int]:
+    """Kebalikan petakan_skor_vark: mengubah 4 kunci server ke 4 kunci UI."""
+    if not isinstance(skor, dict) or set(skor.keys()) != set(_PETA_KUNCI_SERVER_KE_UI.keys()):
+        raise ValueError(
+            "Skor server harus memuat tepat empat kunci: visual, aural, read_write, dan kinestetik."
+        )
+
+    return {
+        kunci_ui: int(skor[kunci_server])
+        for kunci_ui, kunci_server in _PETA_KUNCI_VARK.items()
+    }
+
+
+def preferensi_dominan(skor_ui: dict[str, int]) -> str:
+    """Menentukan modalitas VARK dominan mengikuti konvensi calculate_vark_scores di data.py."""
+    if not isinstance(skor_ui, dict) or set(skor_ui.keys()) != set(_URUTAN_KUNCI_UI):
+        raise ValueError(
+            "Skor VARK UI harus memuat tepat empat kunci: Visual, Aural, Read/Write, dan Kinesthetic."
+        )
+
+    skor_terurut = {kunci: int(skor_ui[kunci]) for kunci in _URUTAN_KUNCI_UI}
+    return max(skor_terurut, key=lambda k: skor_terurut[k])
 
 
 def buat_slot_kosong(

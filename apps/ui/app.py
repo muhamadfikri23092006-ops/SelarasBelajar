@@ -7,7 +7,9 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from apps.ui.data import init_session_state
+from apps.ui.data import init_session_state, profil_tamu_default
+from apps.ui.halaman_masuk import render_masuk
+from apps.ui.helpers import aman_html
 from apps.ui.components import (
     inject_custom_css,
     render_landing,
@@ -21,6 +23,8 @@ from apps.ui.components import (
     render_profile,
     render_reflection,
 )
+
+HALAMAN_PUBLIK = {"Landing", "Tes Preferensi", "Hasil Preferensi", "Masuk"}
 
 
 def main():
@@ -36,6 +40,13 @@ def main():
     inject_custom_css()
 
     user = st.session_state.user
+    sudah_masuk = st.session_state.get("auth") is not None
+
+    # Gerbang akses: tamu yang mengakses halaman terproteksi diarahkan ke Masuk
+    if not sudah_masuk and st.session_state.current_page not in HALAMAN_PUBLIK:
+        st.session_state.current_page = "Masuk"
+        st.session_state.peringatan_akses = True
+
     curr_page = st.session_state.current_page
 
     # ==========================================
@@ -62,9 +73,14 @@ def main():
             unsafe_allow_html=True,
         )
 
-        # 2. Student Profile Card
-        initials = "".join([part[0] for part in user.get("name", "M").split()[:2]]).upper()
-        dom_pref = user.get("dominant_preference", "Visual")
+        # 2. Student Profile Card (disanitasi aman_html agar teks seperti <b>x</b> tidak dirender HTML)
+        nama_mentah = str(user.get("name", "Tamu")).strip() or "Tamu"
+        initials_raw = "".join([part[0] for part in nama_mentah.split()[:2]]).upper() or "T"
+        initials = aman_html(initials_raw)
+        nama_aman = aman_html(nama_mentah)
+        prodi_aman = aman_html(user.get("study_program", "Informatika"))
+        semester_aman = aman_html(user.get("semester", "Mahasiswa"))
+        dom_pref = aman_html(user.get("dominant_preference", "Belum Dites"))
 
         st.markdown(
             f"""
@@ -75,10 +91,10 @@ def main():
                     </div>
                     <div>
                         <div style='font-size: 0.875rem; font-weight: 700; color: #181D20; line-height: 1.2;'>
-                            {user.get('name', 'Mahasiswa')}
+                            {nama_aman}
                         </div>
                         <div style='font-size: 0.75rem; color: #7A8490;'>
-                            {user.get('study_program', 'Informatika')} &bull; Sem {user.get('semester', 5)}
+                            {prodi_aman} &bull; {semester_aman}
                         </div>
                     </div>
                 </div>
@@ -119,6 +135,22 @@ def main():
         nav_button("Profil & Pengaturan", "Profil", "👤")
         nav_button("Tes Preferensi", "Tes Preferensi", "🧭")
 
+        if not sudah_masuk:
+            nav_button("Masuk / Daftar", "Masuk", "🔐")
+        else:
+            if st.button(
+                "🚪  Keluar",
+                key="nav_keluar",
+                type="secondary",
+                use_container_width=True,
+            ):
+                st.session_state.auth = None
+                st.session_state.token_tampil = None
+                st.session_state.token_disimpan = False
+                st.session_state.user = profil_tamu_default()
+                st.session_state.current_page = "Landing"
+                st.rerun()
+
         st.markdown("<div class='sidebar-section-title'>Informasi</div>", unsafe_allow_html=True)
         nav_button("Beranda", "Landing", "🏠")
 
@@ -139,7 +171,11 @@ def main():
     # ==========================================
     page = st.session_state.current_page
 
-    if page == "Landing":
+    if page == "Masuk":
+        if st.session_state.pop("peringatan_akses", False):
+            st.warning("Silakan masuk atau daftar terlebih dahulu untuk mengakses halaman tersebut.")
+        render_masuk()
+    elif page == "Landing":
         render_landing()
     elif page == "Tes Preferensi":
         render_test_vark()
@@ -160,7 +196,7 @@ def main():
     elif page == "Refleksi":
         render_reflection()
     else:
-        render_dashboard()
+        render_landing() if not sudah_masuk else render_dashboard()
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, time
+from apps.ui.helpers import aman_html
 import streamlit as st
 
 from services.tools.effort import estimate_effort, MENIT_DASAR
@@ -629,9 +630,9 @@ def render_dashboard():
     greeting = get_time_greeting()
     today_str = format_date_id(datetime.now())
 
-    st.markdown(f"<div class='editorial-header-title'>{greeting}, {user.get('name', 'Mahasiswa')}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='editorial-header-title'>{greeting}, {aman_html(user.get('name', 'Mahasiswa'))}</div>", unsafe_allow_html=True)
     st.markdown(
-        f"<div class='editorial-header-sub'>Pekan Akademik ke-9 &bull; {today_str} &bull; {user.get('study_program', 'Informatika')}</div>",
+        f"<div class='editorial-header-sub'>Pekan Akademik ke-9 &bull; {today_str} &bull; {aman_html(user.get('study_program', 'Informatika'))}</div>",
         unsafe_allow_html=True,
     )
 
@@ -668,7 +669,7 @@ def render_dashboard():
                 f"""
                 <div class='metric-card'>
                     <div class='metric-label'>Deadline Terdekat</div>
-                    <div class='metric-val' style='font-size: 1.15rem; font-weight: 700; white-space: normal; line-height: 1.3;'>{nearest_task['matkul']}</div>
+                    <div class='metric-val' style='font-size: 1.15rem; font-weight: 700; white-space: normal; line-height: 1.3;'>{aman_html(nearest_task['matkul'])}</div>
                     <div class='metric-delta'><span class='academic-pill pill-progress'>{status_text}</span> &bull; {nearest_task['tenggat'].strftime('%d %b')}</div>
                 </div>
                 """,
@@ -727,11 +728,11 @@ def render_dashboard():
                 f"""
                 <div class='editorial-card editorial-card-warning' style='padding: 1.5rem 1.75rem;'>
                     <div style='display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;'>
-                        <span class='academic-pill pill-tag'>{nearest_task['matkul']}</span>
-                        <span class='academic-pill pill-progress'>{nearest_task['status']}</span>
+                        <span class='academic-pill pill-tag'>{aman_html(nearest_task['matkul'])}</span>
+                        <span class='academic-pill pill-progress'>{aman_html(nearest_task['status'])}</span>
                     </div>
                     <h3 style='margin: 0.35rem 0 0.5rem 0; color: #181D20; font-size: 1.25rem; font-weight: 700;'>
-                        {nearest_task['nama']}
+                        {aman_html(nearest_task['nama'])}
                     </h3>
                     <div style='display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0.85rem;'>
                         <span class='academic-pill pill-pending'>Jenis: {task_type_clean}</span>
@@ -778,9 +779,9 @@ def render_dashboard():
                 f"""
                 <div style='background: #FFFFFF; border: 1px solid #E6E3DB; border-radius: 8px; padding: 0.85rem 1.15rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;'>
                     <div>
-                        <div style='font-weight: 600; font-size: 0.925rem; color: #181D20;'>{t['nama']}</div>
+                        <div style='font-weight: 600; font-size: 0.925rem; color: #181D20;'>{aman_html(t['nama'])}</div>
                         <div style='font-size: 0.8rem; color: #58626E; margin-top: 0.2rem;'>
-                            {t['matkul']} &bull; {t_type} &bull; {format_duration(t['estimasi_menit'])}
+                            {aman_html(t['matkul'])} &bull; {aman_html(t_type)} &bull; {format_duration(t['estimasi_menit'])}
                         </div>
                     </div>
                     <div style='text-align: right;'>
@@ -870,15 +871,15 @@ def render_tasks():
                     <div class='editorial-card'>
                         <div style='display: flex; justify-content: space-between; align-items: flex-start;'>
                             <div>
-                                <span class='academic-pill pill-tag'>{t['matkul']}</span>
+                                <span class='academic-pill pill-tag'>{aman_html(t['matkul'])}</span>
                                 <h3 style='margin: 0.35rem 0 0.45rem 0; color: #181D20; font-size: 1.15rem; font-weight: 700;'>
-                                    {t['nama']}
+                                    {aman_html(t['nama'])}
                                 </h3>
                             </div>
-                            <span class='academic-pill {status_pill}'>{t['status']}</span>
+                            <span class='academic-pill {status_pill}'>{aman_html(t['status'])}</span>
                         </div>
                         <div style='display: flex; gap: 8px; flex-wrap: wrap; margin: 0.5rem 0 0.75rem 0;'>
-                            <span class='academic-pill pill-pending'>Jenis: {t_type}</span>
+                            <span class='academic-pill pill-pending'>Jenis: {aman_html(t_type)}</span>
                             <span class='academic-pill pill-pending'>Bobot: {t['bobot']}</span>
                             <span class='academic-pill pill-pending'>Estimasi: {format_duration(t['estimasi_menit'])} ({t['estimasi_menit']} mnt)</span>
                             <span class='academic-pill pill-pending'>Tenggat: {t['tenggat'].strftime('%d %b %Y, %H:%M')}</span>
@@ -1028,10 +1029,10 @@ def render_planner():
         <div class='editorial-card' style='border-top: 3px solid #18524B;'>
             <div style='display: flex; justify-content: space-between; align-items: flex-start;'>
                 <div>
-                    <span class='academic-pill pill-tag'>{current_task['matkul']}</span>
-                    <h3 style='margin: 0.35rem 0 0.35rem 0; color: #181D20;'>{current_task['nama']}</h3>
+                    <span class='academic-pill pill-tag'>{aman_html(current_task['matkul'])}</span>
+                    <h3 style='margin: 0.35rem 0 0.35rem 0; color: #181D20;'>{aman_html(current_task['nama'])}</h3>
                     <div style='font-size: 0.85rem; color: #58626E;'>
-                        Jenis: {t_type} &bull; Bobot: {current_task['bobot']} &bull; Tenggat: <strong>{current_task['tenggat'].strftime('%d %B %Y, %H:%M WIB')}</strong>
+                        Jenis: {aman_html(t_type)} &bull; Bobot: {current_task['bobot']} &bull; Tenggat: <strong>{current_task['tenggat'].strftime('%d %B %Y, %H:%M WIB')}</strong>
                     </div>
                 </div>
                 <div style='text-align: right;'>
@@ -1410,7 +1411,7 @@ def render_ai_assistant():
             )
         elif "beban" in query_low or "ringkasan" in query_low:
             tot_mnt = sum(t.get("estimasi_menit", 0) for t in active_tasks)
-            t_lines = "\n".join([f"- **{t['nama']}** ({t['matkul']}): {format_duration(t['estimasi_menit'])}" for t in active_tasks])
+            t_lines = "\n".join([f"- **{aman_html(t['nama'])}** ({aman_html(t['matkul'])}): {format_duration(t['estimasi_menit'])}" for t in active_tasks])
             resp = (
                 f"Saat ini kamu memiliki **{len(active_tasks)} tugas aktif** dengan total estimasi durasi **{format_duration(tot_mnt)}**:\n\n"
                 f"{t_lines}\n\n"
