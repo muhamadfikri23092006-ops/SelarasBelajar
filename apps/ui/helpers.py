@@ -1,4 +1,6 @@
 from __future__ import annotations
+from datetime import datetime
+from collections.abc import Callable
 
 from collections.abc import Mapping
 from datetime import date, datetime, time
@@ -195,3 +197,75 @@ def pesan_error_ramah(exc: Exception) -> str:
 def aman_html(teks: Any) -> str:
     """Melakukan escape karakter HTML untuk teks dinamis dari API."""
     return html.escape(str(teks), quote=True)
+
+
+# === U4a: Adapter Server <-> UI ===
+
+_STATUS_SERVER_KE_UI: dict[str, str] = {
+    "BARU": "Belum Dimulai",
+    "DIKERJAKAN": "Sedang Dikerjakan",
+    "SELESAI": "Selesai",
+}
+_STATUS_UI_KE_SERVER: dict[str, str] = {v: k for k, v in _STATUS_SERVER_KE_UI.items()}
+
+
+def status_server_ke_ui(status: str) -> str:
+    """Memetakan kode status server ke label status UI."""
+    if status not in _STATUS_SERVER_KE_UI:
+        raise ValueError(f"Status server tidak dikenal: {status!r}")
+    return _STATUS_SERVER_KE_UI[status]
+
+
+def status_ui_ke_server(status: str) -> str:
+    """Memetakan label status UI ke kode status server."""
+    if status not in _STATUS_UI_KE_SERVER:
+        raise ValueError(f"Status UI tidak dikenal: {status!r}")
+    return _STATUS_UI_KE_SERVER[status]
+
+
+def _ke_datetime(nilai: str | datetime) -> datetime:
+    if isinstance(nilai, datetime):
+        return nilai
+    if isinstance(nilai, str):
+        return datetime.fromisoformat(nilai)
+    raise TypeError(f"Nilai waktu harus str ISO atau datetime, bukan {type(nilai).__name__}")
+
+
+def tugas_api_ke_ui(
+    tugas: dict,
+    hitung_estimasi: Callable[[str, float], int],
+) -> dict:
+    """Mengubah dict TaskOut dari API menjadi struktur tugas untuk tampilan UI."""
+    jenis = tugas["jenis"]
+    bobot = tugas["bobot"]
+    estimasi = int(hitung_estimasi(jenis, bobot))
+    blok_ui = [
+        (_ke_datetime(b["mulai"]), _ke_datetime(b["selesai"]))
+        for b in tugas["blok"]
+    ]
+    return {
+        "id": tugas["id"],
+        "nama": tugas["judul"],
+        "matkul": tugas["matkul"],
+        "jenis": jenis,
+        "bobot": bobot,
+        "tenggat": _ke_datetime(tugas["tenggat"]),
+        "status": status_server_ke_ui(tugas["status"]),
+        "estimasi_menit": estimasi,
+        "blok": blok_ui,
+    }
+
+
+def slot_ke_dict(free_slots: list[tuple[datetime, datetime]]) -> list[dict[str, datetime]]:
+    """Mengubah daftar tuple slot (mulai, selesai) menjadi list dict datetime untuk API."""
+    hasil: list[dict[str, datetime]] = []
+    for slot in free_slots:
+        if not isinstance(slot, tuple) or len(slot) != 2:
+            raise ValueError("Setiap slot harus berupa tuple (mulai, selesai).")
+        mulai, selesai = slot
+        if not isinstance(mulai, datetime) or not isinstance(selesai, datetime):
+            raise ValueError("Nilai mulai dan selesai pada slot harus bertipe datetime.")
+        if selesai <= mulai:
+            raise ValueError("Waktu selesai slot harus lebih besar dari waktu mulai.")
+        hasil.append({"mulai": mulai, "selesai": selesai})
+    return hasil
