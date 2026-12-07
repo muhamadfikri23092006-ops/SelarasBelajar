@@ -301,3 +301,120 @@ def test_skor_server_ke_ui_kunci_salah_melempar_value_error(skor_salah):
 )
 def test_preferensi_dominan_normal_dan_seri(skor_ui, expected):
     assert preferensi_dominan(skor_ui) == expected
+
+# === U4a: Adapter Server <-> UI ===
+from datetime import datetime
+import pytest
+from services.storage.db import VALID_STATUS_TUGAS
+from apps.ui.helpers import (
+    status_server_ke_ui,
+    status_ui_ke_server,
+    tugas_api_ke_ui,
+    slot_ke_dict,
+)
+
+
+def test_pemetaan_status_dua_arah_dan_penjaga_db():
+    pasangan = [
+        ("BARU", "Belum Dimulai"),
+        ("DIKERJAKAN", "Sedang Dikerjakan"),
+        ("SELESAI", "Selesai"),
+    ]
+    assert {srv for srv, _ in pasangan} == set(VALID_STATUS_TUGAS)
+    for srv, ui in pasangan:
+        assert status_server_ke_ui(srv) == ui
+        assert status_ui_ke_server(ui) == srv
+
+
+@pytest.mark.parametrize("nilai_asing", ["", "PENDING", "baru", "Tertunda", None])
+def test_pemetaan_status_nilai_asing_error(nilai_asing):
+    with pytest.raises(ValueError):
+        status_server_ke_ui(nilai_asing)
+    with pytest.raises(ValueError):
+        status_ui_ke_server(nilai_asing)
+
+
+def test_tugas_api_ke_ui_lengkap():
+    tugas_api = {
+        "id": 101,
+        "user_id": "u_01",
+        "judul": "Makalah Keamanan Jaringan",
+        "matkul": "Keamanan Siber",
+        "jenis": "Makalah",
+        "bobot": 0.2,
+        "tenggat": "2026-12-15T23:59:00",
+        "status": "DIKERJAKAN",
+        "status_rencana": "TERJADWAL",
+        "blok": [
+            {"mulai": "2026-12-10T09:00:00", "selesai": "2026-12-10T11:00:00"},
+            {"mulai": "2026-12-11T13:00:00", "selesai": "2026-12-11T14:30:00"},
+        ],
+    }
+    hasil = tugas_api_ke_ui(tugas_api, hitung_estimasi=lambda j, b: 180)
+    assert hasil["id"] == 101
+    assert hasil["nama"] == "Makalah Keamanan Jaringan"
+    assert hasil["matkul"] == "Keamanan Siber"
+    assert hasil["jenis"] == "Makalah"
+    assert hasil["bobot"] == 0.2
+    assert hasil["status"] == "Sedang Dikerjakan"
+    assert hasil["estimasi_menit"] == 180
+    assert hasil["tenggat"] == datetime(2026, 12, 15, 23, 59, 0)
+    assert hasil["blok"] == [
+        (datetime(2026, 12, 10, 9, 0), datetime(2026, 12, 10, 11, 0)),
+        (datetime(2026, 12, 11, 13, 0), datetime(2026, 12, 11, 14, 30)),
+    ]
+
+
+def test_tugas_api_ke_ui_blok_kosong():
+    tugas_api = {
+        "id": 102,
+        "user_id": "u_01",
+        "judul": "Kuis Mandiri",
+        "matkul": "Struktur Data",
+        "jenis": "Kuis",
+        "bobot": 0.1,
+        "tenggat": datetime(2026, 12, 12, 10, 0),
+        "status": "BARU",
+        "status_rencana": "BELUM",
+        "blok": [],
+    }
+    hasil = tugas_api_ke_ui(tugas_api, hitung_estimasi=lambda j, b: 60)
+    assert hasil["status"] == "Belum Dimulai"
+    assert hasil["blok"] == []
+    assert hasil["tenggat"] == datetime(2026, 12, 12, 10, 0)
+
+
+def test_tugas_api_ke_ui_status_asing():
+    tugas_api = {
+        "id": 103,
+        "user_id": "u_01",
+        "judul": "Tugas Rusak",
+        "matkul": "Basis Data",
+        "jenis": "Praktikum",
+        "bobot": 0.15,
+        "tenggat": "2026-12-12T10:00:00",
+        "status": "TIDAK_VALID",
+        "status_rencana": "BELUM",
+        "blok": [],
+    }
+    with pytest.raises(ValueError):
+        tugas_api_ke_ui(tugas_api, hitung_estimasi=lambda j, b: 90)
+
+
+def test_slot_ke_dict_normal_dan_kosong():
+    assert slot_ke_dict([]) == []
+    m1, s1 = datetime(2026, 12, 8, 8, 0), datetime(2026, 12, 8, 10, 0)
+    m2, s2 = datetime(2026, 12, 9, 14, 0), datetime(2026, 12, 9, 16, 30)
+    assert slot_ke_dict([(m1, s1), (m2, s2)]) == [
+        {"mulai": m1, "selesai": s1},
+        {"mulai": m2, "selesai": s2},
+    ]
+
+
+def test_slot_ke_dict_terbalik_atau_sama_error():
+    t1 = datetime(2026, 12, 8, 10, 0)
+    t2 = datetime(2026, 12, 8, 9, 0)
+    with pytest.raises(ValueError):
+        slot_ke_dict([(t1, t2)])
+    with pytest.raises(ValueError):
+        slot_ke_dict([(t1, t1)])
