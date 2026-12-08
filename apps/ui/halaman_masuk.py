@@ -9,6 +9,7 @@ from apps.ui.api_client import (
     TidakDitemukan,
     TidakTerautentikasi,
 )
+from apps.ui.sumber_data import muat_tugas
 from apps.ui.helpers import (
     ambil_base_url,
     bersihkan_user_id,
@@ -34,6 +35,17 @@ def _masuk_ke_sesi(
     st.session_state.user["vark_scores"] = skor_ui
     st.session_state.user["dominant_preference"] = preferensi_dominan(skor_ui)
     st.session_state.user["has_tested"] = True
+    try:
+        tugas_server = muat_tugas(client)
+    except SelarasAPIError as exc:
+        st.error(pesan_error_ramah(exc))
+        tugas_server = []
+    st.session_state.tasks = tugas_server
+    st.session_state._tugas_sudah_dimuat = True
+    tugas_aktif = [t for t in tugas_server if t["status"] != "Selesai"]
+    st.session_state.selected_task_id = (
+        tugas_aktif[0]["id"] if tugas_aktif else (tugas_server[0]["id"] if tugas_server else None)
+    )
 
 
 def _proses_masuk(input_uid: str, input_token: str) -> None:
