@@ -1,9 +1,7 @@
 from __future__ import annotations
-from datetime import datetime, timedelta
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from datetime import date, datetime, time, timedelta
 
-from collections.abc import Mapping
-from datetime import date, datetime, time
 import html
 import os
 import re

@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import streamlit as st
+from apps.ui.helpers import buat_slot_default
 
 
 def get_knowledge_path() -> Path:
@@ -197,7 +198,6 @@ def profil_tamu_default() -> dict:
 def init_session_state():
     """Inisialisasi seluruh st.session_state yang dibutuhkan UI."""
     now = datetime.now()
-    today_base = datetime(now.year, now.month, now.day, 8, 0)
 
     # 1. State Profil Mahasiswa (default Tamu sebelum login)
     if "user" not in st.session_state:
@@ -222,13 +222,7 @@ def init_session_state():
         st.session_state.tasks = []
 
     if "free_slots" not in st.session_state:
-        st.session_state.free_slots = [
-            (today_base + timedelta(days=0, hours=6), today_base + timedelta(days=0, hours=9)),     # Hari ini 14:00 - 17:00 (180m)
-            (today_base + timedelta(days=1, hours=1), today_base + timedelta(days=1, hours=4)),     # Besok 09:00 - 12:00 (180m)
-            (today_base + timedelta(days=1, hours=6), today_base + timedelta(days=1, hours=9)),     # Besok 14:00 - 17:00 (180m)
-            (today_base + timedelta(days=2, hours=1), today_base + timedelta(days=2, hours=4)),     # Lusa 09:00 - 12:00 (180m)
-            (today_base + timedelta(days=2, hours=5), today_base + timedelta(days=2, hours=8)),     # Lusa 13:00 - 16:00 (180m)
-        ]
+        st.session_state.free_slots = buat_slot_default(now)
 
     # 5. State Hasil Rencana Penjadwalan Terakhir
     if "current_plan" not in st.session_state:
