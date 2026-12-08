@@ -1,5 +1,5 @@
 from __future__ import annotations
-from datetime import datetime
+from datetime import datetime, timedelta
 from collections.abc import Callable
 
 from collections.abc import Mapping
@@ -297,3 +297,32 @@ def rencana_masih_berlaku(
         and snapshot["slot"] == slot_dict
         and snapshot["maks_blok_menit"] == maks_blok_menit
     )
+
+DURASI_MINIMAL_SLOT_MENIT = 60
+
+# (selisih hari dari hari ini, jam mulai, jam selesai)
+_POLA_SLOT_DEFAULT = (
+    (0, 14, 17),
+    (1, 9, 12),
+    (1, 14, 17),
+    (2, 9, 12),
+    (2, 13, 16),
+)
+
+
+def _bulatkan_ke_atas_jam(waktu: datetime) -> datetime:
+    dasar = waktu.replace(minute=0, second=0, microsecond=0)
+    return dasar if dasar == waktu else dasar + timedelta(hours=1)
+
+
+def buat_slot_default(sekarang: datetime) -> list[tuple[datetime, datetime]]:
+    awal_hari = sekarang.replace(hour=0, minute=0, second=0, microsecond=0)
+    batas_mulai = _bulatkan_ke_atas_jam(sekarang)
+    hasil: list[tuple[datetime, datetime]] = []
+    for selisih_hari, jam_mulai, jam_selesai in _POLA_SLOT_DEFAULT:
+        hari = awal_hari + timedelta(days=selisih_hari)
+        mulai = max(hari.replace(hour=jam_mulai), batas_mulai)
+        selesai = hari.replace(hour=jam_selesai)
+        if selesai - mulai >= timedelta(minutes=DURASI_MINIMAL_SLOT_MENIT):
+            hasil.append((mulai, selesai))
+    return hasil
