@@ -1,3 +1,6 @@
+from apps.ui.api_client import SelarasAPIError
+from apps.ui.helpers import pesan_error_ramah, status_ui_ke_server
+from apps.ui.sumber_data import muat_tugas
 from datetime import datetime, timedelta, time
 from apps.ui.helpers import aman_html
 import streamlit as st
@@ -623,6 +626,30 @@ def render_result_vark():
 # ==========================================
 # 4. DASHBOARD (EDITORIAL PRODUCTIVITY)
 # ==========================================
+
+
+def _ambil_client_aktif():
+    auth = st.session_state.get("auth")
+    if isinstance(auth, dict):
+        return auth.get("client")
+    return None
+
+
+def _sinkron_tugas_dari_api(client) -> None:
+    tugas_baru = muat_tugas(client)
+    st.session_state.tasks = tugas_baru
+    tugas_aktif = [t for t in tugas_baru if t["status"] != "Selesai"]
+    if tugas_aktif:
+        ids_aktif = {t["id"] for t in tugas_aktif}
+        if st.session_state.get("selected_task_id") not in ids_aktif:
+            st.session_state.selected_task_id = tugas_aktif[0]["id"]
+    elif tugas_baru:
+        if st.session_state.get("selected_task_id") not in {t["id"] for t in tugas_baru}:
+            st.session_state.selected_task_id = tugas_baru[0]["id"]
+    else:
+        st.session_state.selected_task_id = None
+
+
 def render_dashboard():
     user = st.session_state.user
     tasks = st.session_state.tasks
@@ -755,8 +782,16 @@ def render_dashboard():
             with act_col2:
                 if nearest_task["status"] != "Selesai":
                     if st.button("Tandai Selesai", use_container_width=True):
-                        nearest_task["status"] = "Selesai"
-                        st.rerun()
+                        client = _ambil_client_aktif()
+                        if client is None:
+                            st.error("Silakan masuk terlebih dahulu untuk mengubah status tugas.")
+                        else:
+                            try:
+                                client.ubah_status(nearest_task["id"], status_ui_ke_server("Selesai"))
+                                _sinkron_tugas_dari_api(client)
+                                st.rerun()
+                            except SelarasAPIError as e:
+                                st.error(pesan_error_ramah(e))
         else:
             st.markdown(
                 """
@@ -844,6 +879,14 @@ def render_tasks():
         unsafe_allow_html=True,
     )
 
+    client = _ambil_client_aktif()
+    if client is not None and not st.session_state.get("_tugas_sudah_dimuat"):
+        try:
+            _sinkron_tugas_dari_api(client)
+            st.session_state._tugas_sudah_dimuat = True
+        except SelarasAPIError as e:
+            st.error(pesan_error_ramah(e))
+
     tab_list, tab_add = st.tabs(["Daftar Tugas", "Tambah Tugas Baru"])
 
     with tab_list:
@@ -897,16 +940,26 @@ def render_tasks():
                 with b_c2:
                     if t["status"] != "Selesai":
                         if st.button("Tandai Selesai", key=f"done_{t['id']}", use_container_width=True):
-                            t["status"] = "Selesai"
-                            st.rerun()
+                            if client is None:
+                                st.error("Silakan masuk terlebih dahulu untuk mengubah status tugas.")
+                            else:
+                                try:
+                                    client.ubah_status(t["id"], status_ui_ke_server("Selesai"))
+                                    _sinkron_tugas_dari_api(client)
+                                    st.rerun()
+                                except SelarasAPIError as e:
+                                    st.error(pesan_error_ramah(e))
                     else:
                         if st.button("Buka Kembali", key=f"reopen_{t['id']}", use_container_width=True):
-                            t["status"] = "Sedang Dikerjakan"
-                            st.rerun()
-                with b_c3:
-                    if st.button("Hapus", key=f"del_{t['id']}", use_container_width=True):
-                        st.session_state.tasks = [item for item in st.session_state.tasks if item["id"] != t["id"]]
-                        st.rerun()
+                            if client is None:
+                                st.error("Silakan masuk terlebih dahulu untuk mengubah status tugas.")
+                            else:
+                                try:
+                                    client.ubah_status(t["id"], status_ui_ke_server("Sedang Dikerjakan"))
+                                    _sinkron_tugas_dari_api(client)
+                                    st.rerun()
+                                except SelarasAPIError as e:
+                                    st.error(pesan_error_ramah(e))
 
     with tab_add:
         st.markdown(
@@ -976,22 +1029,24 @@ def render_tasks():
             if submit_tugas:
                 if not f_nama.strip() or not f_matkul.strip():
                     st.error("Nama tugas dan nama mata kuliah wajib diisi.")
+                elif client is None:
+                    st.error("Silakan masuk terlebih dahulu sebelum menambahkan tugas.")
                 else:
                     tenggat_dt = datetime.combine(f_tgl, f_jam)
-                    new_id = max([t["id"] for t in st.session_state.tasks], default=0) + 1
-                    new_task = {
-                        "id": new_id,
-                        "nama": f_nama.strip(),
-                        "matkul": f_matkul.strip(),
-                        "jenis": f_jenis,
-                        "bobot": float(f_bobot),
-                        "estimasi_menit": estimasi_kalkulasi,
-                        "tenggat": tenggat_dt,
-                        "status": f_status,
-                    }
-                    st.session_state.tasks.append(new_task)
-                    st.success(f"Tugas '{f_nama}' berhasil ditambahkan ke sistem!")
-                    st.rerun()
+                    try:
+                        client.buat_tugas(
+                            judul=f_nama.strip(),
+                            matkul=f_matkul.strip(),
+                            jenis=f_jenis,
+                            bobot=float(f_bobot),
+                            tenggat=tenggat_dt,
+                        )
+                        _sinkron_tugas_dari_api(client)
+                        st.session_state._tugas_sudah_dimuat = True
+                        st.success(f"Tugas '{f_nama}' berhasil ditambahkan ke sistem!")
+                        st.rerun()
+                    except SelarasAPIError as e:
+                        st.error(pesan_error_ramah(e))
 
 
 # ==========================================
