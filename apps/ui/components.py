@@ -3,10 +3,15 @@ from apps.ui.helpers import aman_html
 import streamlit as st
 
 from services.tools.effort import estimate_effort, MENIT_DASAR
-from services.tools.capacity import check_capacity
-from services.tools.scheduler import schedule_blocks, hitung_menit_tersedia
-from services.verifier.schedule_check import verify_schedule
-from services.agent.planner import plan_task
+from apps.ui.api_client import SelarasAPIError
+from apps.ui.helpers import (
+    pesan_error_ramah,
+    slot_ke_dict,
+    rencana_api_ke_ui,
+    rencana_masih_berlaku,
+    bisa_dikonfirmasi,
+)
+from apps.ui.sumber_data import muat_tugas
 
 from apps.ui.data import (
     load_strategy_cards,
@@ -890,10 +895,11 @@ def render_tasks():
                 )
                 b_c1, b_c2, b_c3, _ = st.columns([1.2, 1.2, 1.0, 2.5])
                 with b_c1:
-                    if st.button("Rancang Jadwal", key=f"plan_{t['id']}", use_container_width=True):
-                        st.session_state.selected_task_id = t["id"]
-                        st.session_state.current_page = "Rencana"
-                        st.rerun()
+                    if t["status"] != "Selesai":
+                        if st.button("Rancang Jadwal", key=f"plan_{t['id']}", use_container_width=True):
+                            st.session_state.selected_task_id = t["id"]
+                            st.session_state.current_page = "Rencana"
+                            st.rerun()
                 with b_c2:
                     if t["status"] != "Selesai":
                         if st.button("Tandai Selesai", key=f"done_{t['id']}", use_container_width=True):
@@ -1045,16 +1051,8 @@ def render_planner():
         unsafe_allow_html=True,
     )
 
-    # Analisis Kapasitas Real-Time
+    # Jendela Slot Waktu Luang Mahasiswa (kapasitas dihitung server saat preview/konfirmasi)
     free_slots = st.session_state.free_slots
-    menit_tersedia = hitung_menit_tersedia(
-        slot_kosong=free_slots,
-        tenggat=current_task["tenggat"],
-    )
-    kapasitas = check_capacity(
-        menit_tersedia=menit_tersedia,
-        total_estimasi_menit=current_task["estimasi_menit"],
-    )
 
     col_slot_left, col_slot_right = st.columns([1.3, 1.0])
 
@@ -1084,18 +1082,6 @@ def render_planner():
                     """,
                     unsafe_allow_html=True,
                 )
-
-        st.markdown("<br>", unsafe_allow_html=True)
-        # Visual Kapasitas Progress Bar
-        need_m = current_task["estimasi_menit"]
-        ratio = min(menit_tersedia / need_m, 1.0) if need_m > 0 else 1.0
-
-        st.markdown(f"**Rasio Kecukupan Waktu:** {menit_tersedia} mnt tersedia / {need_m} mnt dibutuhkan")
-        st.progress(ratio)
-
-        c_status_class = "pill-selesai" if kapasitas["cukup"] else "pill-late"
-        c_status_label = f"Waktu Cukup (+{kapasitas['selisih']} mnt)" if kapasitas["cukup"] else f"Waktu Kurang ({kapasitas['selisih']} mnt)"
-        st.markdown(f"Status Kapasitas: <span class='academic-pill {c_status_class}'>{c_status_label}</span>", unsafe_allow_html=True)
 
     with col_slot_right:
         st.markdown("<div style='font-size: 1.05rem; font-weight: 700; color: #181D20; margin-bottom: 0.5rem;'>Tambah Slot Waktu Luang</div>", unsafe_allow_html=True)
@@ -1146,18 +1132,43 @@ def render_planner():
         jalankan = st.button("Rancang Jadwal dengan Auto-Planner", type="primary", use_container_width=True)
 
     if jalankan:
-        with st.spinner("Menjalankan pipeline plan_task (estimasi, kapasitas, pembagian blok, dan verifikasi RB-05)..."):
-            try:
-                plan_result = plan_task(
-                    jenis=current_task["jenis"],
-                    bobot=current_task["bobot"],
-                    slot_kosong=st.session_state.free_slots,
-                    tenggat=current_task["tenggat"],
-                    maks_blok_menit=maks_blok,
-                )
-                st.session_state.current_plan = plan_result
-            except Exception as e:
-                st.error(f"Terjadi kesalahan saat memanggil planner backend: {e}")
+        auth_state = st.session_state.get("auth")
+        client = auth_state.get("client") if isinstance(auth_state, dict) else None
+        if client is None:
+            st.error("Silakan masuk terlebih dahulu untuk merancang jadwal.")
+        else:
+            with st.spinner("Menjalankan pratinjau penjadwalan dari server..."):
+                try:
+                    slot_dict = slot_ke_dict(st.session_state.free_slots)
+                    resp = client.preview_jadwal(
+                        st.session_state.selected_task_id, slot_dict, maks_blok
+                    )
+                except ValueError as err:
+                    st.error(str(err))
+                except SelarasAPIError as exc:
+                    st.error(pesan_error_ramah(exc))
+                else:
+                    st.session_state.current_plan = rencana_api_ke_ui(resp)
+                    st.session_state.current_plan_snapshot = {
+                        "tugas_id": st.session_state.selected_task_id,
+                        "slot": slot_dict,
+                        "maks_blok_menit": maks_blok,
+                    }
+
+    # Buang rencana basi sebelum menampilkan hasil pratinjau
+    try:
+        slot_sekarang = slot_ke_dict(st.session_state.free_slots)
+    except ValueError:
+        slot_sekarang = None
+
+    if not rencana_masih_berlaku(
+        st.session_state.get("current_plan_snapshot"),
+        st.session_state.selected_task_id,
+        slot_sekarang,
+        maks_blok,
+    ):
+        st.session_state.current_plan = None
+        st.session_state.current_plan_snapshot = None
 
     # Tampilkan Hasil Penjadwalan
     if st.session_state.current_plan:
@@ -1245,6 +1256,31 @@ def render_planner():
                 st.write("- Pelanggaran yang terdeteksi:")
                 for p in pelanggaran:
                     st.write(f"  * `{p}`")
+
+        auth_state = st.session_state.get("auth")
+        client = auth_state.get("client") if isinstance(auth_state, dict) else None
+        if st.button(
+            "Konfirmasi dan simpan jadwal",
+            type="primary",
+            disabled=not bisa_dikonfirmasi(plan),
+        ):
+            if client is None:
+                st.error("Silakan masuk terlebih dahulu untuk menyimpan jadwal.")
+            else:
+                snap = st.session_state.current_plan_snapshot
+                try:
+                    client.konfirmasi_jadwal(
+                        snap["tugas_id"], snap["slot"], snap["maks_blok_menit"]
+                    )
+                except SelarasAPIError as exc:
+                    st.error(pesan_error_ramah(exc))
+                else:
+                    st.success("Jadwal tersimpan.")
+                    st.session_state.tasks = muat_tugas(client)
+                    st.session_state.current_plan = None
+                    st.session_state.current_plan_snapshot = None
+                    st.rerun()
+        st.caption("Jadwal dihitung ulang oleh server saat konfirmasi (RB-04).")
 
 
 # ==========================================
