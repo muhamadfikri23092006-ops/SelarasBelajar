@@ -1,4 +1,5 @@
 from datetime import date, datetime, time
+import copy
 import pytest
 
 from apps.ui.api_client import (
@@ -311,6 +312,8 @@ from apps.ui.helpers import (
     status_ui_ke_server,
     tugas_api_ke_ui,
     slot_ke_dict,
+    rencana_api_ke_ui,
+    rencana_masih_berlaku,
 )
 
 
@@ -418,3 +421,91 @@ def test_slot_ke_dict_terbalik_atau_sama_error():
         slot_ke_dict([(t1, t2)])
     with pytest.raises(ValueError):
         slot_ke_dict([(t1, t1)])
+
+
+# === U4c: Adapter Rencana & Validasi Snapshot Planner ===
+
+RESP_CONTOH = {
+    "status": "TERJADWAL",
+    "estimasi_menit": 120,
+    "dasar": {},
+    "menit_tersedia": 180,
+    "kecukupan": {"cukup": True, "selisih": 60},
+    "blok": [{"mulai": "2026-12-09T08:00:00", "selesai": "2026-12-09T09:00:00"}],
+    "verifikasi": {"valid": True, "pelanggaran": []},
+}
+
+
+def test_rencana_api_ke_ui_blok_terisi():
+    hasil = rencana_api_ke_ui(RESP_CONTOH)
+    assert hasil["blok"] == [(datetime(2026, 12, 9, 8, 0), datetime(2026, 12, 9, 9, 0))]
+
+
+def test_rencana_api_ke_ui_kunci_lain_sama():
+    hasil = rencana_api_ke_ui(RESP_CONTOH)
+    for kunci in ("status", "estimasi_menit", "menit_tersedia", "kecukupan", "verifikasi"):
+        assert hasil[kunci] == RESP_CONTOH[kunci]
+
+
+def test_rencana_api_ke_ui_blok_kosong():
+    resp_kosong = copy.deepcopy(RESP_CONTOH)
+    resp_kosong["blok"] = []
+    hasil = rencana_api_ke_ui(resp_kosong)
+    assert hasil["blok"] == []
+
+
+def test_rencana_api_ke_ui_masukan_tidak_berubah():
+    salinan_awal = copy.deepcopy(RESP_CONTOH)
+    rencana_api_ke_ui(RESP_CONTOH)
+    assert RESP_CONTOH == salinan_awal
+
+
+def test_rencana_api_ke_ui_tanpa_kunci_blok_error():
+    resp_tanpa_blok = copy.deepcopy(RESP_CONTOH)
+    del resp_tanpa_blok["blok"]
+    with pytest.raises(KeyError):
+        rencana_api_ke_ui(resp_tanpa_blok)
+
+
+def _contoh_slot_dict():
+    return [
+        {"mulai": datetime(2026, 12, 9, 8, 0), "selesai": datetime(2026, 12, 9, 10, 0)},
+        {"mulai": datetime(2026, 12, 10, 13, 0), "selesai": datetime(2026, 12, 10, 15, 0)},
+    ]
+
+
+def test_rencana_masih_berlaku_semuanya_sama():
+    slot = _contoh_slot_dict()
+    snapshot = {"tugas_id": 3, "slot": copy.deepcopy(slot), "maks_blok_menit": 60}
+    assert rencana_masih_berlaku(snapshot, 3, slot, 60) is True
+
+
+def test_rencana_masih_berlaku_tugas_id_beda():
+    slot = _contoh_slot_dict()
+    snapshot = {"tugas_id": 3, "slot": copy.deepcopy(slot), "maks_blok_menit": 60}
+    assert rencana_masih_berlaku(snapshot, 99, slot, 60) is False
+
+
+def test_rencana_masih_berlaku_slot_beda_jam_atau_jumlah():
+    slot = _contoh_slot_dict()
+    snapshot = {"tugas_id": 3, "slot": copy.deepcopy(slot), "maks_blok_menit": 60}
+
+    # Jam berbeda
+    slot_jam_beda = copy.deepcopy(slot)
+    slot_jam_beda[0]["selesai"] = datetime(2026, 12, 9, 11, 0)
+    assert rencana_masih_berlaku(snapshot, 3, slot_jam_beda, 60) is False
+
+    # Jumlah elemen berbeda
+    slot_jumlah_beda = slot[:1]
+    assert rencana_masih_berlaku(snapshot, 3, slot_jumlah_beda, 60) is False
+
+
+def test_rencana_masih_berlaku_maks_blok_menit_beda():
+    slot = _contoh_slot_dict()
+    snapshot = {"tugas_id": 3, "slot": copy.deepcopy(slot), "maks_blok_menit": 60}
+    assert rencana_masih_berlaku(snapshot, 3, slot, 90) is False
+
+
+def test_rencana_masih_berlaku_snapshot_none():
+    slot = _contoh_slot_dict()
+    assert rencana_masih_berlaku(None, 3, slot, 60) is False

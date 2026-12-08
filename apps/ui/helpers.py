@@ -269,3 +269,31 @@ def slot_ke_dict(free_slots: list[tuple[datetime, datetime]]) -> list[dict[str, 
             raise ValueError("Waktu selesai slot harus lebih besar dari waktu mulai.")
         hasil.append({"mulai": mulai, "selesai": selesai})
     return hasil
+
+
+# === U4c: Adapter Rencana & Validasi Snapshot Planner ===
+
+def rencana_api_ke_ui(resp: dict) -> dict:
+    """Mengubah respons rencana dari API menjadi struktur yang siap ditampilkan UI."""
+    blok_mentah = resp["blok"]
+    blok_ui = [
+        (_ke_datetime(b["mulai"]), _ke_datetime(b["selesai"]))
+        for b in blok_mentah
+    ]
+    return {**resp, "blok": blok_ui}
+
+
+def rencana_masih_berlaku(
+    snapshot: dict | None,
+    tugas_id: int,
+    slot_dict: list[dict],
+    maks_blok_menit: int,
+) -> bool:
+    """Memeriksa apakah pratinjau rencana pada snapshot masih sesuai dengan input saat ini."""
+    if snapshot is None:
+        return False
+    return (
+        snapshot["tugas_id"] == tugas_id
+        and snapshot["slot"] == slot_dict
+        and snapshot["maks_blok_menit"] == maks_blok_menit
+    )
