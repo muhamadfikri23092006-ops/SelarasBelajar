@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
@@ -8,11 +8,7 @@ from services.tools.effort import estimate_effort
 
 
 def hitung_estimasi_ui(jenis: str, bobot: float) -> int:
-    """Pembungkus estimate_effort yang memastikan keluaran bertipe int (menit)."""
-    hasil = estimate_effort(jenis, bobot)
-    if isinstance(hasil, dict):
-        return int(hasil["estimasi_menit"])
-    return int(hasil)
+    return int(estimate_effort(jenis, bobot))
 
 
 def muat_tugas(

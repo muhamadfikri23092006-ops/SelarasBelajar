@@ -1265,7 +1265,7 @@ def render_planner():
                 <div class='editorial-card' style='border-left: 4px solid #A83228; background: #FDF6F5;'>
                     <h4 style='color: #A83228; margin-top: 0; margin-bottom: 0.35rem;'>Status: GAGAL VERIFIKASI</h4>
                     <p style='color: #38424D; font-size: 0.9rem; margin: 0;'>
-                        Rencana jadwal melanggar aturan constraint: {', '.join(pelanggaran_list)}.
+                        Rencana jadwal melanggar aturan constraint: {aman_html(', '.join(pelanggaran_list))}.
                     </p>
                 </div>
                 """,
@@ -1330,11 +1330,17 @@ def render_planner():
                 except SelarasAPIError as exc:
                     st.error(pesan_error_ramah(exc))
                 else:
-                    st.success("Jadwal tersimpan.")
-                    st.session_state.tasks = muat_tugas(client)
                     st.session_state.current_plan = None
                     st.session_state.current_plan_snapshot = None
-                    st.rerun()
+                    try:
+                        _sinkron_tugas_dari_api(client)
+                    except SelarasAPIError as exc:
+                        st.warning(
+                            "Jadwal tersimpan, tetapi daftar tugas gagal dimuat ulang. "
+                            + pesan_error_ramah(exc)
+                        )
+                    else:
+                        st.success("Jadwal tersimpan.")
         st.caption("Jadwal dihitung ulang oleh server saat konfirmasi (RB-04).")
 
 
