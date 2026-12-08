@@ -147,6 +147,9 @@ def main():
                 st.session_state.auth = None
                 st.session_state.token_tampil = None
                 st.session_state.token_disimpan = False
+                st.session_state.tasks = []
+                st.session_state._tugas_sudah_dimuat = False
+                st.session_state.selected_task_id = None
                 st.session_state.user = profil_tamu_default()
                 st.session_state.current_page = "Landing"
                 st.rerun()

@@ -219,60 +219,8 @@ def init_session_state():
 
     # 3. State Tugas (Data Awal Realistis Akademik)
     if "tasks" not in st.session_state:
-        st.session_state.tasks = [
-            {
-                "id": 1,
-                "nama": "Laporan Praktikum Kecerdasan Buatan: A* Search",
-                "matkul": "Kecerdasan Buatan",
-                "jenis": "laporan_praktikum",
-                "bobot": 0.3,
-                "estimasi_menit": 234,
-                "tenggat": today_base + timedelta(days=2, hours=10),
-                "status": "Sedang Dikerjakan",
-            },
-            {
-                "id": 2,
-                "nama": "Makalah Studi Kasus Normalisasi Basis Data Perbankan",
-                "matkul": "Basis Data Lanjut",
-                "jenis": "makalah",
-                "bobot": 0.5,
-                "estimasi_menit": 360,
-                "tenggat": today_base + timedelta(days=4, hours=9),
-                "status": "Belum Dimulai",
-            },
-            {
-                "id": 3,
-                "nama": "Rangkuman Modul 6 Kriptografi Kunci Publik RSA",
-                "matkul": "Keamanan Informasi",
-                "jenis": "rangkuman",
-                "bobot": 0.2,
-                "estimasi_menit": 108,
-                "tenggat": today_base + timedelta(days=1, hours=8),
-                "status": "Sedang Dikerjakan",
-            },
-            {
-                "id": 4,
-                "nama": "Slide Presentasi Arsitektur Clean Architecture",
-                "matkul": "Rekayasa Perangkat Lunak",
-                "jenis": "presentasi",
-                "bobot": 0.2,
-                "estimasi_menit": 180,
-                "tenggat": today_base + timedelta(days=6, hours=2),
-                "status": "Belum Dimulai",
-            },
-            {
-                "id": 5,
-                "nama": "Kuis Mandiri Struktur Data Tree & Heap",
-                "matkul": "Struktur Data",
-                "jenis": "kuis",
-                "bobot": 0.0,
-                "estimasi_menit": 60,
-                "tenggat": today_base + timedelta(days=1, hours=2),
-                "status": "Selesai",
-            },
-        ]
+        st.session_state.tasks = []
 
-    # 4. State Slot Kosong (Free Slots Mahasiswa)
     if "free_slots" not in st.session_state:
         st.session_state.free_slots = [
             (today_base + timedelta(days=0, hours=6), today_base + timedelta(days=0, hours=9)),     # Hari ini 14:00 - 17:00 (180m)
@@ -287,7 +235,7 @@ def init_session_state():
         st.session_state.current_plan = None
 
     if "selected_task_id" not in st.session_state:
-        st.session_state.selected_task_id = 1
+        st.session_state.selected_task_id = None
 
     # 6. State AI Assistant (Chat History)
     if "chat_history" not in st.session_state:
