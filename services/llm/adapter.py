@@ -51,6 +51,15 @@ class MockLLM:
         return self.balasan
 
 
+class TanpaLLM:
+    """Klien LLM nonaktif: selalu gagal agar orkestrator memakai penjelasan templat."""
+
+    def generate(self, *, sistem: str, pengguna: str) -> str:
+        raise LLMError(
+            "LLM dinonaktifkan (SELARAS_LLM=templat); memakai penjelasan templat."
+        )
+
+
 def buat_llm() -> LLMClient:
     """Pabrik penyedia LLM berdasarkan variabel lingkungan SELARAS_LLM."""
     nilai_env = os.getenv("SELARAS_LLM", "mock")
@@ -58,5 +67,8 @@ def buat_llm() -> LLMClient:
 
     if nama_penyedia == "mock":
         return MockLLM()
+
+    if nama_penyedia == "templat":
+        return TanpaLLM()
 
     raise ValueError(f"Penyedia LLM tidak dikenal: {nilai_env!r}")

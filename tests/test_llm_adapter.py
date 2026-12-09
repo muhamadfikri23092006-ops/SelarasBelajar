@@ -95,3 +95,11 @@ def test_buat_llm_nama_tidak_dikenal_value_error(monkeypatch, nilai_env):
     monkeypatch.setenv("SELARAS_LLM", nilai_env)
     with pytest.raises(ValueError):
         buat_llm()
+# 8. Mode "templat": klien selalu gagal agar orkestrator memakai penjelasan templat
+@pytest.mark.parametrize("nilai_env", ["templat", " TEMPLAT ", "Templat"])
+def test_buat_llm_mode_templat_klien_selalu_llmerror(monkeypatch, nilai_env):
+    monkeypatch.setenv("SELARAS_LLM", nilai_env)
+    llm = buat_llm()
+    assert isinstance(llm, LLMClient)
+    with pytest.raises(LLMError):
+        llm.generate(sistem="Instruksi sistem", pengguna="Pertanyaan pengguna")
