@@ -120,8 +120,12 @@ def render_saran() -> None:
             slot_dict = slot_ke_dict(st.session_state.free_slots)
             hasil = client.minta_saran(tugas_id, slot_dict, MAKS_BLOK_SARAN_MENIT)
         except ValueError as err:
+            st.session_state.saran_terakhir = None
+            st.session_state.saran_snapshot = None
             st.error(str(err))
         except SelarasAPIError as exc:
+            st.session_state.saran_terakhir = None
+            st.session_state.saran_snapshot = None
             st.error(pesan_error_ramah(exc))
         else:
             st.session_state.saran_terakhir = hasil
