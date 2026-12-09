@@ -324,3 +324,40 @@ def buat_slot_default(sekarang: datetime) -> list[tuple[datetime, datetime]]:
         if selesai - mulai >= timedelta(minutes=DURASI_MINIMAL_SLOT_MENIT):
             hasil.append((mulai, selesai))
     return hasil
+
+
+_LABEL_SUMBER_PENJELASAN = {
+    "templat": "Penjelasan otomatis (templat)",
+    "llm": "Penjelasan dari penyedia LLM terkonfigurasi",
+}
+
+
+def label_sumber_penjelasan(sumber: str) -> str:
+    try:
+        return _LABEL_SUMBER_PENJELASAN[sumber]
+    except KeyError:
+        raise ValueError(f"sumber_penjelasan tidak dikenal: {sumber!r}") from None
+
+
+def teks_sumber_kartu(sumber: str | None) -> str:
+    if sumber is None or not sumber.strip():
+        return "Sumber: belum dicantumkan"
+    return f"Sumber: {sumber.strip()}"
+
+
+def format_jejak(jejak: list[dict]) -> list[str]:
+    hasil: list[str] = []
+    for langkah in jejak:
+        nama = langkah["langkah"]
+        if nama == "plan_task":
+            hasil.append(f"Rencana dihitung oleh kode (status: {langkah['status']}).")
+        elif nama == "retrieve":
+            id_kartu = ", ".join(langkah["kartu_id"]) or "tidak ada"
+            hasil.append(f"Kartu strategi dipilih: {id_kartu}.")
+        elif nama == "llm_gagal":
+            hasil.append("LLM tidak tersedia, memakai penjelasan templat.")
+        elif nama == "templat":
+            hasil.append("Penjelasan disusun dari templat.")
+        else:
+            hasil.append(nama)
+    return hasil

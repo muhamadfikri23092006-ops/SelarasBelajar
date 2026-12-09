@@ -10,6 +10,7 @@ if str(BASE_DIR) not in sys.path:
 from apps.ui.data import init_session_state, profil_tamu_default
 from apps.ui.halaman_masuk import render_masuk
 from apps.ui.helpers import aman_html
+from apps.ui.halaman_saran import render_saran
 from apps.ui.components import (
     inject_custom_css,
     render_landing,
@@ -19,7 +20,6 @@ from apps.ui.components import (
     render_tasks,
     render_planner,
     render_strategies,
-    render_ai_assistant,
     render_profile,
     render_reflection,
 )
@@ -193,7 +193,7 @@ def main():
     elif page == "Strategi":
         render_strategies()
     elif page == "AI Selaras":
-        render_ai_assistant()
+        render_saran()
     elif page == "Profil":
         render_profile()
     elif page == "Refleksi":
