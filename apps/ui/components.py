@@ -4,6 +4,7 @@ from apps.ui.sumber_data import muat_tugas
 from datetime import datetime, timedelta, time
 from apps.ui.helpers import aman_html
 import streamlit as st
+from apps.ui.helpers import buat_slot_default
 
 from services.tools.effort import estimate_effort, MENIT_DASAR
 from apps.ui.api_client import SelarasAPIError
@@ -1157,14 +1158,7 @@ def render_planner():
                     st.rerun()
 
         if st.button("Reset ke Slot Bawaan", use_container_width=True):
-            now_dt = datetime.now()
-            today_base = datetime(now_dt.year, now_dt.month, now_dt.day, 8, 0)
-            st.session_state.free_slots = [
-                (today_base + timedelta(days=0, hours=6), today_base + timedelta(days=0, hours=9)),
-                (today_base + timedelta(days=1, hours=1), today_base + timedelta(days=1, hours=4)),
-                (today_base + timedelta(days=1, hours=6), today_base + timedelta(days=1, hours=9)),
-                (today_base + timedelta(days=2, hours=1), today_base + timedelta(days=2, hours=4)),
-            ]
+            st.session_state.free_slots = buat_slot_default(datetime.now())
             st.rerun()
 
     st.markdown("<br><hr style='border: none; border-top: 1px solid #E6E3DB;'><br>", unsafe_allow_html=True)
