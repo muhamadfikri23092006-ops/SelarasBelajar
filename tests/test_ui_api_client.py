@@ -89,7 +89,14 @@ def test_ubah_profil_mengirim_bearer_dan_mempertahankan_token():
     assert tangkapan["method"] == "PUT"
     assert tangkapan["path"] == "/api/v1/profile/u-1"
     assert tangkapan["auth"] == "Bearer jwt-awal-123"
-    assert tangkapan["body"] == {"nama": "Fikri Baru", "skor": SKOR_CONTOH}
+    assert tangkapan["body"] == {
+        "nama": "Fikri Baru",
+        "skor": SKOR_CONTOH,
+        "program_studi": "Informatika",
+        "semester": 5,
+        "tanggal_mulai_semester": "",
+        "durasi_blok_maks": 60,
+    }
     assert client.token == "jwt-awal-123"
 
 

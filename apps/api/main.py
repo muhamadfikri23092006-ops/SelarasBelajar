@@ -16,6 +16,7 @@ from services.storage.db import (
     get_task,
     get_user_by_token,
     init_db,
+    delete_task,
     issue_token,
     list_tasks,
     save_blocks,
@@ -175,6 +176,10 @@ class SkorVARK(BaseModel):
 class ProfileRequest(BaseModel):
     nama: str
     skor: SkorVARK
+    program_studi: str = "Informatika"
+    semester: int = 5
+    tanggal_mulai_semester: str = ""
+    durasi_blok_maks: int = 60
 
 
 class ProfileResponse(BaseModel):
@@ -182,6 +187,10 @@ class ProfileResponse(BaseModel):
     nama: str
     skor: SkorVARK
     dibuat_pada: str
+    program_studi: str = "Informatika"
+    semester: int = 5
+    tanggal_mulai_semester: str = ""
+    durasi_blok_maks: int = 60
 
 
 class ProfileCreatedResponse(ProfileResponse):
@@ -212,6 +221,10 @@ def upsert_profile_endpoint(
                 user_id=user_id,
                 nama=req.nama,
                 skor=req.skor.model_dump(),
+                program_studi=req.program_studi,
+                semester=req.semester,
+                tanggal_mulai_semester=req.tanggal_mulai_semester,
+                durasi_blok_maks=req.durasi_blok_maks,
             )
             token_baru = issue_token(koneksi, user_id=user_id)
         except ValueError as exc:
@@ -242,6 +255,10 @@ def upsert_profile_endpoint(
             user_id=user_id,
             nama=req.nama,
             skor=req.skor.model_dump(),
+            program_studi=req.program_studi,
+            semester=req.semester,
+            tanggal_mulai_semester=req.tanggal_mulai_semester,
+            durasi_blok_maks=req.durasi_blok_maks,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -435,6 +452,21 @@ def patch_task_status_endpoint(
             status_code=500, detail="Tugas gagal dimuat setelah diperbarui."
         )
     return _format_task_out(tugas_terbaru)
+
+
+@app.delete("/api/v1/tasks/{tugas_id}", status_code=204)
+def delete_task_endpoint(
+    tugas_id: int,
+    user_terautentikasi: str = Depends(get_user_saat_ini),
+    koneksi: sqlite3.Connection = Depends(get_koneksi),
+) -> None:
+    tugas = get_task(koneksi, tugas_id=tugas_id)
+    if tugas is None or tugas["user_id"] != user_terautentikasi:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Tugas dengan id {tugas_id} tidak ditemukan.",
+        )
+    delete_task(koneksi, tugas_id=tugas_id)
 
 
 @app.post("/api/v1/tasks/{tugas_id}/plan/preview", response_model=PlanResponse)

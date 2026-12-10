@@ -313,19 +313,32 @@ def _bulatkan_ke_atas_jam(waktu: datetime) -> datetime:
     return dasar if dasar == waktu else dasar + timedelta(hours=1)
 
 
+
+
 def buat_slot_default(sekarang: datetime) -> list[tuple[datetime, datetime]]:
     awal_hari = sekarang.replace(hour=0, minute=0, second=0, microsecond=0)
-    batas_mulai = _bulatkan_ke_atas_jam(sekarang)
+    kandidat = [
+        (awal_hari.replace(hour=14, minute=0), awal_hari.replace(hour=17, minute=0)),
+        ((awal_hari + timedelta(days=1)).replace(hour=9, minute=0), (awal_hari + timedelta(days=1)).replace(hour=12, minute=0)),
+        ((awal_hari + timedelta(days=1)).replace(hour=14, minute=0), (awal_hari + timedelta(days=1)).replace(hour=17, minute=0)),
+        ((awal_hari + timedelta(days=2)).replace(hour=9, minute=0), (awal_hari + timedelta(days=2)).replace(hour=12, minute=0)),
+        ((awal_hari + timedelta(days=2)).replace(hour=13, minute=0), (awal_hari + timedelta(days=2)).replace(hour=16, minute=0)),
+    ]
+
     hasil: list[tuple[datetime, datetime]] = []
-    for selisih_hari, jam_mulai, jam_selesai in _POLA_SLOT_DEFAULT:
-        hari = awal_hari + timedelta(days=selisih_hari)
-        mulai = max(hari.replace(hour=jam_mulai), batas_mulai)
-        selesai = hari.replace(hour=jam_selesai)
-        if selesai - mulai >= timedelta(minutes=DURASI_MINIMAL_SLOT_MENIT):
-            hasil.append((mulai, selesai))
+    for mulai, selesai in kandidat:
+        if selesai <= sekarang:
+            continue
+        mulai_efektif = mulai
+        if mulai < sekarang:
+            if mulai.date() == sekarang.date():
+                mulai_efektif = _bulatkan_ke_atas_jam(sekarang)
+            else:
+                mulai_efektif = sekarang
+        if (selesai - mulai_efektif).total_seconds() < 3600:
+            continue
+        hasil.append((mulai_efektif, selesai))
     return hasil
-
-
 _LABEL_SUMBER_PENJELASAN = {
     "templat": "Penjelasan otomatis (templat)",
     "llm": "Penjelasan dari penyedia LLM terkonfigurasi",

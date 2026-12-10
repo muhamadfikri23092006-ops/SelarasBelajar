@@ -136,7 +136,7 @@ def inject_custom_css():
             text-transform: uppercase;
             letter-spacing: 0.08em;
             color: #8C95A0;
-            margin: 1.15rem 0 0.35rem 0.4rem;
+            margin: 0.9rem 0 0.35rem 0.4rem;
         }
 
         /* ==========================================
@@ -371,6 +371,34 @@ def inject_custom_css():
             border-color: #18524B !important;
             box-shadow: 0 0 0 1px #18524B !important;
         }
+
+        /* Perbaikan posisi atas & kerapatan menu sidebar (~12-15% lebih rapat) */
+        [data-testid="stSidebarHeader"] {
+            height: 2.1rem !important;
+            min-height: 2.1rem !important;
+            padding: 0.25rem 0.75rem !important;
+        }
+
+        [data-testid="stSidebarContent"],
+        [data-testid="stSidebarUserContent"] {
+            padding-top: 0.35rem !important;
+            padding-bottom: 0.85rem !important;
+        }
+
+        [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+            gap: 0.55rem !important;
+        }
+
+        [data-testid="stSidebar"] .stButton > button {
+            padding-top: 0.42rem !important;
+            padding-bottom: 0.42rem !important;
+            min-height: 2.3rem !important;
+        }
+
+        /* Sembunyikan ikon rantai (anchor link) bawaan Streamlit pada judul kartu */
+        [data-testid="stHeaderActionElements"] {
+            display: none !important;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -381,86 +409,108 @@ def inject_custom_css():
 # 1. LANDING PAGE
 # ==========================================
 def render_landing():
-    st.markdown("<div class='editorial-header-title'>SelarasBelajar.Lab</div>", unsafe_allow_html=True)
+    st.markdown("<div class='editorial-header-title'>Pusat Belajar & Panduan Sistem</div>", unsafe_allow_html=True)
     st.markdown(
-        "<div class='editorial-header-sub'>Sistem Manajemen Tugas Kuliah Berdasarkan Preferensi Belajar & Algoritma Penjadwalan Terverifikasi</div>",
+        "<div class='editorial-header-sub'>Panduan penggunaan SelarasBelajar.Lab serta transparansi cara sistem menghitung waktu belajar optimal.</div>",
         unsafe_allow_html=True,
     )
 
-    st.markdown(
-        """
-        <div class='editorial-card' style='padding: 2rem 2.25rem; border-top: 4px solid #18524B;'>
-            <div style='font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #18524B; margin-bottom: 0.5rem;'>
-                Inisiatif Manajemen Belajar Mandiri
-            </div>
-            <h2 style='margin-top: 0; color: #181D20; font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em;'>
-                Menyelaraskan ritme belajar, beban tugas kuliah, dan kapasitas waktu nyata secara presisi.
-            </h2>
-            <p style='color: #58626E; font-size: 0.98rem; line-height: 1.65; margin-bottom: 0;'>
-                SelarasBelajar.Lab menggabungkan pemetaan modalitas belajar dinamis (VARK) dengan algoritma kalkulasi 
-                effort terstandarisasi. Aplikasi ini membantu mahasiswa mengalokasikan sesi pengerjaan tugas secara realistis 
-                tanpa rasa kelelahan akademik (burnout).
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    hero_html = (
+        "<div class='editorial-card' style='padding: 1.85rem 2.1rem; border-top: 4px solid #18524B; margin-bottom: 1rem;'>"
+        "<div style='font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #18524B; margin-bottom: 0.45rem;'>"
+        "SELARASBELAJAR.LAB &bull; PANDUAN AKADEMIK</div>"
+        "<h2 style='margin-top: 0; color: #181D20; font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em;'>"
+        "Atur tugasmu. Temukan ritmemu. Selesaikan satu per satu.</h2>"
+        "<p style='color: #58626E; font-size: 0.95rem; line-height: 1.65; margin-bottom: 0;'>"
+        "Platform ini membantu memetakan beban tugas kuliah, memperkirakan durasi pengerjaan secara objektif, "
+        "dan membagi sesi belajar ke slot waktu luang sebelum tenggat pengumpulan.</p>"
+        "</div>"
     )
+    st.markdown(hero_html, unsafe_allow_html=True)
 
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.markdown(
-            """
-            <div class='editorial-card' style='height: 100%;'>
-                <div style='font-size: 1.25rem; margin-bottom: 0.75rem; color: #18524B; font-weight: 700;'>01</div>
-                <h4 style='color: #181D20; margin-top: 0; margin-bottom: 0.5rem;'>Preferensi Dinamis</h4>
-                <p style='font-size: 0.875rem; color: #58626E; line-height: 1.55; margin: 0;'>
-                    Modalitas VARK diposisikan sebagai preferensi cara belajar saat ini yang fleksibel, 
-                    bukan penentu kecerdasan atau label kemampuan permanen.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with c2:
-        st.markdown(
-            """
-            <div class='editorial-card' style='height: 100%;'>
-                <div style='font-size: 1.25rem; margin-bottom: 0.75rem; color: #18524B; font-weight: 700;'>02</div>
-                <h4 style='color: #181D20; margin-top: 0; margin-bottom: 0.5rem;'>Estimasi Terstandar</h4>
-                <p style='font-size: 0.875rem; color: #58626E; line-height: 1.55; margin: 0;'>
-                    Menghitung durasi pengerjaan tugas secara objektif berbasis menit dasar (MENIT_DASAR) 
-                    dan koefisien bobot kesulitan tugas.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with c3:
-        st.markdown(
-            """
-            <div class='editorial-card' style='height: 100%;'>
-                <div style='font-size: 1.25rem; margin-bottom: 0.75rem; color: #18524B; font-weight: 700;'>03</div>
-                <h4 style='color: #181D20; margin-top: 0; margin-bottom: 0.5rem;'>Jadwal Terverifikasi</h4>
-                <p style='font-size: 0.875rem; color: #58626E; line-height: 1.55; margin: 0;'>
-                    Modul verifier otomatis memvalidasi jadwal terhadap 5 aturan keras: batas blok waktu, 
-                    kepatuhan tenggat, dan ketiadaan bentrok waktu.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    cta_col1, cta_col2, _ = st.columns([1.2, 1.2, 2.0])
+    cta_col1, cta_col2, _ = st.columns([1.35, 1.15, 1.9])
     with cta_col1:
-        if st.button("Mulai Pemetaan Preferensi", type="primary", use_container_width=True):
+        if st.button("Mulai Kenali Gaya Belajarmu", type="primary", use_container_width=True):
             st.session_state.current_page = "Tes Preferensi"
             st.rerun()
     with cta_col2:
-        if st.button("Buka Dashboard Mahasiswa", use_container_width=True):
+        if st.button("Buka Dashboard", use_container_width=True):
             st.session_state.current_page = "Dashboard"
             st.rerun()
+
+    st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
+
+    tab_howto, tab_rumus, tab_overload = st.tabs([
+        "1. Panduan Langkah (How-To)",
+        "2. Cara Hitung Waktu Optimal",
+        "3. Solusi Jika Waktu Padat",
+    ])
+
+    with tab_howto:
+        langkah_items = [
+            ("01", "Kenali Gaya Belajar (Tes Preferensi)", "Isi kuesioner singkat VARK (Visual, Aural, Read/Write, Kinesthetic) agar sistem menyaring metode belajar yang paling cocok saat kamu menyusun ringkasan, laporan, atau proyek."),
+            ("02", "Catat Tugas, Tenggat & Bobot", "Masukkan daftar tugas di menu Tugas Kuliah lengkap dengan jenis tugas, tenggat pengumpulan, dan bobot kesulitan. Sistem otomatis menghitung estimasi durasi yang dibutuhkan."),
+            ("03", "Rancang & Verifikasi Jadwal", "Buka menu Rancang Jadwal, pilih tugas prioritas, lalu masukkan slot waktu luang harianmu. Sistem akan memecah durasi tugas ke blok fokus dan memverifikasi kecukupan waktunya."),
+            ("04", "Kerjakan & Evaluasi Mingguan", "Pantau tugas mendesak dari Dashboard, tandai selesai setelah dikerjakan, dan gunakan Refleksi Mingguan untuk mengevaluasi ritme belajarmu."),
+        ]
+        for nomor, judul, deskripsi in langkah_items:
+            step_html = (
+                "<div class='editorial-card' style='padding: 1.15rem 1.4rem; margin-bottom: 0.65rem; display: flex; gap: 1rem; align-items: flex-start;'>"
+                "<div style='min-width: 36px; height: 36px; border-radius: 8px; background: #E8F1EF; color: #18524B; font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;'>"
+                f"{nomor}</div>"
+                "<div>"
+                f"<div style='font-weight: 700; font-size: 1rem; color: #181D20; margin-bottom: 0.25rem;'>{judul}</div>"
+                f"<div style='font-size: 0.87rem; color: #58626E; line-height: 1.55;'>{deskripsi}</div>"
+                "</div></div>"
+            )
+            st.markdown(step_html, unsafe_allow_html=True)
+
+    with tab_rumus:
+        rumus_html = (
+            "<div class='editorial-card' style='padding: 1.35rem 1.6rem; margin-bottom: 0.75rem;'>"
+            "<div style='font-size: 1.05rem; font-weight: 700; color: #181D20; margin-bottom: 0.6rem;'>Bagaimana Sistem Menentukan Waktu & Prioritas?</div>"
+            "<p style='font-size: 0.88rem; color: #58626E; line-height: 1.6; margin-bottom: 0.85rem;'>"
+            "Rekomendasi jadwal tidak dibuat acak, melainkan dihitung dari 3 variabel utama yang kamu masukkan:</p>"
+            "<div style='background: #FAF9F6; border: 1px solid #ECE8DF; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 0.6rem;'>"
+            "<div style='font-weight: 700; font-size: 0.9rem; color: #181D20;'>A. Estimasi Durasi Pengerjaan</div>"
+            "<div style='font-size: 0.84rem; color: #38424D; margin-top: 0.2rem; line-height: 1.5;'>"
+            "Setiap jenis tugas (misalnya <em>Laporan Praktikum</em>, <em>Makalah</em>, atau <em>Rangkuman</em>) memiliki durasi dasar lalu dikalikan dengan <strong>Bobot Kesulitan</strong> (contoh: bobot 1.0 untuk standar, 1.2+ untuk tugas kompleks).</div>"
+            "</div>"
+            "<div style='background: #FAF9F6; border: 1px solid #ECE8DF; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 0.6rem;'>"
+            "<div style='font-weight: 700; font-size: 0.9rem; color: #181D20;'>B. Penentuan Urutan Prioritas</div>"
+            "<div style='font-size: 0.84rem; color: #38424D; margin-top: 0.2rem; line-height: 1.5;'>"
+            "Sistem mengurutkan tugas aktif berdasarkan <strong>kedekatan tenggat</strong>, lalu menandai tugas dengan durasi panjang atau status <em>Sedang Dikerjakan</em> agar tidak menumpuk di hari terakhir.</div>"
+            "</div>"
+            "<div style='background: #FAF9F6; border: 1px solid #ECE8DF; border-radius: 8px; padding: 0.85rem 1rem;'>"
+            "<div style='font-weight: 700; font-size: 0.9rem; color: #181D20;'>C. Pemecahan Blok Fokus (Time-Blocking)</div>"
+            "<div style='font-size: 0.84rem; color: #38424D; margin-top: 0.2rem; line-height: 1.5;'>"
+            "Total kebutuhan menit dibagi ke slot waktu luang sebelum tenggat dengan batas sesi fokus yang realistis (60-90 menit per blok) serta disisipi jeda istirahat agar konsentrasi tetap terjaga.</div>"
+            "</div>"
+            "</div>"
+            "<div class='editorial-card' style='padding: 1.25rem 1.6rem; border-left: 4px solid #18524B;'>"
+            "<div style='font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: #18524B; margin-bottom: 0.35rem;'>Contoh Simulasi Hitungan</div>"
+            "<div style='font-size: 0.87rem; color: #38424D; line-height: 1.6;'>"
+            "Tugas <strong>Laporan Praktikum Mobile</strong> memiliki estimasi <strong>6 jam (360 menit)</strong> dan tenggat <strong>2 hari lagi</strong>. "
+            "Jika kamu menyediakan waktu luang 3 jam per hari, sistem membaginya menjadi <strong>2 sesi x 90 menit per hari</strong> "
+            "(total 4 blok fokus) sehingga seluruh tugas selesai sebelum batas pengumpulan tanpa sistem kebut semalam.</div>"
+            "</div>"
+        )
+        st.markdown(rumus_html, unsafe_allow_html=True)
+
+    with tab_overload:
+        overload_html = (
+            "<div class='editorial-card' style='padding: 1.35rem 1.6rem;'>"
+            "<div style='font-size: 1.05rem; font-weight: 700; color: #181D20; margin-bottom: 0.5rem;'>Apa yang Harus Dilakukan Jika Total Jam Tugas Melebihi Waktu Luang?</div>"
+            "<p style='font-size: 0.87rem; color: #58626E; line-height: 1.6; margin-bottom: 0.85rem;'>"
+            "Saat verifikasi jadwal menunjukkan status waktu tidak mencukupi sebelum deadline, terapkan tiga langkah berikut:</p>"
+            "<ul style='font-size: 0.86rem; color: #38424D; line-height: 1.65; padding-left: 1.25rem; margin-bottom: 0;'>"
+            "<li style='margin-bottom: 0.45rem;'><strong>Kunci satu tugas prioritas utama:</strong> Selesaikan tugas dengan tenggat paling dekat terlebih dahulu daripada mengerjakan banyak tugas setengah jalan.</li>"
+            "<li style='margin-bottom: 0.45rem;'><strong>Gunakan blok mikro 45-60 menit:</strong> Manfaatkan jeda antarjam kuliah di kampus untuk mencicil kerangka tulisan atau merapikan referensi.</li>"
+            "<li><strong>Sesuaikan target atau slot harian:</strong> Tambahkan slot waktu luang malam hari sementara waktu di menu <em>Rancang Jadwal</em> hingga status verifikasi kembali hijau.</li>"
+            "</ul>"
+            "</div>"
+        )
+        st.markdown(overload_html, unsafe_allow_html=True)
 
 
 # ==========================================
@@ -661,11 +711,26 @@ def render_dashboard():
     tasks = st.session_state.tasks
 
     greeting = get_time_greeting()
-    today_str = format_date_id(datetime.now())
+    from datetime import date as _date
 
-    st.markdown(f"<div class='editorial-header-title'>{greeting}, {aman_html(user.get('name', 'Mahasiswa'))}</div>", unsafe_allow_html=True)
+    sekarang = datetime.now()
+    today_str = format_date_id(sekarang)
+    default_mulai = _date(sekarang.year, 9, 14) if sekarang.month >= 8 else _date(sekarang.year, 2, 16)
+    mulai_str = user.get("semester_start")
+    try:
+        mulai_semester = _date.fromisoformat(mulai_str) if isinstance(mulai_str, str) else default_mulai
+    except ValueError:
+        mulai_semester = default_mulai
+    pekan_akademik = max(1, min(16, ((sekarang.date() - mulai_semester).days // 7) + 1))
+
+    st.markdown(f"<div class='editorial-header-title' style='text-align: center; font-size: 2.85rem !important; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.35rem;'>{greeting}, {aman_html(user.get('name', 'Mahasiswa'))}</div>", unsafe_allow_html=True)
+    prodi_dash = str(user.get("study_program") or "").strip()
+    nama_dash = str(user.get("name") or "Mahasiswa").strip()
+    bagian_header = [aman_html(nama_dash), f"Pekan Akademik ke-{pekan_akademik}", today_str]
+    if prodi_dash:
+        bagian_header.append(aman_html(prodi_dash))
     st.markdown(
-        f"<div class='editorial-header-sub'>Pekan Akademik ke-9 &bull; {today_str} &bull; {aman_html(user.get('study_program', 'Informatika'))}</div>",
+        f"<div class='editorial-header-sub' style='text-align: center; margin-bottom: 1.35rem;'>{' &bull; '.join(bagian_header)}</div>",
         unsafe_allow_html=True,
     )
 
@@ -676,33 +741,37 @@ def render_dashboard():
     sorted_active = sorted(active_tasks, key=lambda x: x["tenggat"])
     nearest_task = sorted_active[0] if sorted_active else None
 
-    # Baris Compact Metric Cards (4 Kolom Terencana)
-    m1, m2, m3, m4 = st.columns(4)
+    total_t = len(tasks)
+    done_t = len(completed_tasks)
+    pct_done = int((done_t / total_t) * 100) if total_t > 0 else 0
 
-    with m1:
-        total_t = len(tasks)
-        done_t = len(completed_tasks)
-        pct_done = int((done_t / total_t) * 100) if total_t > 0 else 0
+    # ==========================================
+    # 1. GRID METRIK 2x2 (TERPUSAT & SEIMBANG)
+    # ==========================================
+    r1_c1, r1_c2 = st.columns(2, gap="medium")
+    with r1_c1:
         st.markdown(
             f"""
-            <div class='metric-card'>
+            <div class='metric-card' style='text-align: center; padding: 1.25rem 1.35rem;'>
+                <div style='font-size: 1.2rem; margin-bottom: 0.25rem;'>&#128203;</div>
                 <div class='metric-label'>Tugas Aktif</div>
                 <div class='metric-val'>{len(active_tasks)} <span style='font-size: 1rem; font-weight: 500; color: #58626E;'>tugas</span></div>
-                <div class='metric-delta'>{done_t} selesai &bull; {pct_done}% progress</div>
+                <div class='metric-delta'>Belum diselesaikan saat ini</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    with m2:
+    with r1_c2:
         if nearest_task:
             days_left = (nearest_task["tenggat"] - datetime.now()).days
             status_text = f"{days_left} hari lagi" if days_left >= 0 else "Lewat tenggat"
             st.markdown(
                 f"""
-                <div class='metric-card'>
+                <div class='metric-card' style='text-align: center; padding: 1.25rem 1.35rem;'>
+                    <div style='font-size: 1.2rem; margin-bottom: 0.25rem;'>&#128197;</div>
                     <div class='metric-label'>Deadline Terdekat</div>
-                    <div class='metric-val' style='font-size: 1.15rem; font-weight: 700; white-space: normal; line-height: 1.3;'>{aman_html(nearest_task['matkul'])}</div>
+                    <div class='metric-val' style='font-size: 1.2rem; font-weight: 700; white-space: normal; line-height: 1.3;'>{aman_html(nearest_task['matkul'])}</div>
                     <div class='metric-delta'><span class='academic-pill pill-progress'>{status_text}</span> &bull; {nearest_task['tenggat'].strftime('%d %b')}</div>
                 </div>
                 """,
@@ -711,168 +780,318 @@ def render_dashboard():
         else:
             st.markdown(
                 """
-                <div class='metric-card'>
+                <div class='metric-card' style='text-align: center; padding: 1.25rem 1.35rem;'>
+                    <div style='font-size: 1.2rem; margin-bottom: 0.25rem;'>&#128197;</div>
                     <div class='metric-label'>Deadline Terdekat</div>
-                    <div class='metric-val' style='font-size: 1.25rem;'>Tuntas</div>
+                    <div class='metric-val' style='font-size: 1.2rem;'>Tuntas</div>
                     <div class='metric-delta'>Semua tugas terselesaikan</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-    with m3:
+    st.markdown("<div style='height: 0.45rem;'></div>", unsafe_allow_html=True)
+    r2_c1, r2_c2 = st.columns(2, gap="medium")
+    with r2_c1:
         st.markdown(
             f"""
-            <div class='metric-card'>
-                <div class='metric-label'>Total Waktu Belajar</div>
+            <div class='metric-card' style='text-align: center; padding: 1.25rem 1.35rem;'>
+                <div style='font-size: 1.2rem; margin-bottom: 0.25rem;'>&#9201;</div>
+                <div class='metric-label'>Estimasi Waktu</div>
                 <div class='metric-val'>{format_duration(total_active_minutes)}</div>
-                <div class='metric-delta'>Kebutuhan tugas aktif</div>
+                <div class='metric-delta'>Total durasi seluruh tugas aktif</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    with m4:
-        dom = user.get("dominant_preference", "Visual")
+    with r2_c2:
         st.markdown(
             f"""
-            <div class='metric-card'>
-                <div class='metric-label'>Modalitas Dominan</div>
-                <div class='metric-val' style='color: #18524B;'>{dom}</div>
-                <div class='metric-delta'>Preferensi aktif saat ini</div>
+            <div class='metric-card' style='text-align: center; padding: 1.25rem 1.35rem;'>
+                <div style='font-size: 1.2rem; margin-bottom: 0.25rem;'>&#128200;</div>
+                <div class='metric-label'>Progres Tugas</div>
+                <div class='metric-val' style='color: #18524B;'>{pct_done}%</div>
+                <div class='metric-delta'>{done_t} dari {total_t} tugas selesai</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 0.65rem;'></div>", unsafe_allow_html=True)
 
-    # Balanced Two-Column Composition
-    col_left, col_right = st.columns([1.35, 1.0])
+    # ==========================================
+    # 2. PRIORITAS TUGAS HARI INI (FULL WIDTH)
+    # ==========================================
+    if nearest_task:
+        task_type_clean = nearest_task["jenis"].replace("_", " ").title()
+        sisa_hari = (nearest_task["tenggat"] - datetime.now()).days
+        durasi_jam = round(nearest_task.get("estimasi_menit", 0) / 60, 1)
+        bobot_val = float(nearest_task.get("bobot", 1.0))
 
-    with col_left:
+        alasan_list = []
+        if sisa_hari < 0:
+            alasan_list.append("Tenggat sudah terlewat")
+        elif sisa_hari <= 1:
+            alasan_list.append("Deadline tinggal 1 hari lagi")
+        elif sisa_hari <= 3:
+            alasan_list.append(f"Deadline dalam {sisa_hari} hari")
+
+        if durasi_jam >= 4:
+            alasan_list.append(f"Estimasi pengerjaan cukup panjang ({format_duration(nearest_task['estimasi_menit'])})")
+        if bobot_val >= 1.2:
+            alasan_list.append(f"Bobot kesulitan tinggi ({bobot_val})")
+        if nearest_task.get("status") == "Sedang Dikerjakan":
+            alasan_list.append("Sedang dalam progres pengerjaan")
+        if not alasan_list:
+            alasan_list.append("Tenggat paling dekat dibanding tugas aktif lainnya")
+
+        alasan_ringkas = " &bull; ".join(alasan_list)
+
         st.markdown(
-            "<div style='font-size: 1.15rem; font-weight: 700; color: #181D20; margin-bottom: 0.75rem;'>Agenda Prioritas: Apa yang Harus Dikerjakan?</div>",
-            unsafe_allow_html=True,
-        )
-        if nearest_task:
-            task_type_clean = nearest_task["jenis"].replace("_", " ").title()
-            st.markdown(
-                f"""
-                <div class='editorial-card editorial-card-warning' style='padding: 1.5rem 1.75rem;'>
-                    <div style='display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;'>
+            f"""
+            <div class='editorial-card editorial-card-warning' style='padding: 1.4rem 1.65rem; margin-bottom: 0.65rem;'>
+                <div style='display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 0.45rem;'>
+                    <span style='font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #9A5B13;'>
+                        Prioritas Tugas Hari Ini
+                    </span>
+                    <div style='display: flex; gap: 6px; align-items: center;'>
                         <span class='academic-pill pill-tag'>{aman_html(nearest_task['matkul'])}</span>
                         <span class='academic-pill pill-progress'>{aman_html(nearest_task['status'])}</span>
                     </div>
-                    <h3 style='margin: 0.35rem 0 0.5rem 0; color: #181D20; font-size: 1.25rem; font-weight: 700;'>
-                        {aman_html(nearest_task['nama'])}
-                    </h3>
-                    <div style='display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0.85rem;'>
-                        <span class='academic-pill pill-pending'>Jenis: {task_type_clean}</span>
-                        <span class='academic-pill pill-pending'>Bobot: {nearest_task['bobot']}</span>
-                        <span class='academic-pill pill-pending'>Durasi: {format_duration(nearest_task['estimasi_menit'])}</span>
-                    </div>
-                    <div style='font-size: 0.875rem; color: #58626E; margin-bottom: 1rem;'>
-                        Tenggat pengumpulan: <strong>{nearest_task['tenggat'].strftime('%A, %d %B %Y, %H:%M WIB')}</strong>
-                    </div>
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            act_col1, act_col2 = st.columns([1.3, 1.0])
-            with act_col1:
-                if st.button("Jadwalkan Tugas Ini di Planner", type="primary", use_container_width=True):
-                    st.session_state.selected_task_id = nearest_task["id"]
-                    st.session_state.current_page = "Rencana"
-                    st.rerun()
-            with act_col2:
-                if nearest_task["status"] != "Selesai":
-                    if st.button("Tandai Selesai", use_container_width=True):
-                        client = _ambil_client_aktif()
-                        if client is None:
-                            st.error("Silakan masuk terlebih dahulu untuk mengubah status tugas.")
-                        else:
-                            try:
-                                client.ubah_status(nearest_task["id"], status_ui_ke_server("Selesai"))
-                                _sinkron_tugas_dari_api(client)
-                                st.rerun()
-                            except SelarasAPIError as e:
-                                st.error(pesan_error_ramah(e))
-        else:
-            st.markdown(
-                """
-                <div class='editorial-card'>
-                    <h4 style='color: #18524B; margin-top: 0;'>Tidak ada tugas mendesak</h4>
-                    <p style='color: #58626E; font-size: 0.9rem; margin: 0;'>Seluruh tugas terdaftar telah berhasil diselesaikan. Waktu yang baik untuk refleksi atau mengeksplorasi strategi belajar.</p>
+                <h3 style='margin: 0.2rem 0 0.45rem 0; color: #181D20; font-size: 1.25rem; font-weight: 700;'>
+                    {aman_html(nearest_task['nama'])}
+                </h3>
+                <div style='font-size: 0.86rem; color: #38424D; margin-bottom: 0.65rem;'>
+                    <strong>{aman_html(task_type_clean)}</strong> &bull;
+                    Deadline: <strong>{nearest_task['tenggat'].strftime('%d %b %Y, %H:%M WIB')}</strong> &bull;
+                    Estimasi: <strong>{format_duration(nearest_task['estimasi_menit'])}</strong> &bull;
+                    Bobot: <strong>{bobot_val}</strong>
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown(
-            "<div style='font-size: 1.15rem; font-weight: 700; color: #181D20; margin-bottom: 0.75rem;'>Daftar Tugas Pekan Ini</div>",
+                <div style='background: #FDF8EE; border: 1px solid #F0DFC0; border-radius: 6px; padding: 0.55rem 0.8rem; font-size: 0.82rem; color: #6E4310;'>
+                    <strong>Alasan prioritas:</strong> {alasan_ringkas}
+                </div>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
-        for t in sorted_active[1:4]:
-            t_type = t["jenis"].replace("_", " ").title()
+        act_col1, act_col2 = st.columns(2)
+        with act_col1:
+            if st.button("Buat Jadwal", type="primary", use_container_width=True):
+                st.session_state.selected_task_id = nearest_task["id"]
+                st.session_state.current_page = "Rencana"
+                st.rerun()
+        with act_col2:
+            if nearest_task["status"] != "Selesai":
+                if st.button("Tandai Selesai", use_container_width=True):
+                    client = _ambil_client_aktif()
+                    if client is None:
+                        st.error("Silakan masuk terlebih dahulu untuk mengubah status tugas.")
+                    else:
+                        try:
+                            client.ubah_status(nearest_task["id"], status_ui_ke_server("Selesai"))
+                            _sinkron_tugas_dari_api(client)
+                            st.rerun()
+                        except SelarasAPIError as e:
+                            st.error(pesan_error_ramah(e))
+    else:
+        st.markdown(
+            """
+            <div class='editorial-card' style='padding: 1.35rem 1.6rem;'>
+                <div style='font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #18524B; margin-bottom: 0.35rem;'>
+                    Prioritas Tugas Hari Ini
+                </div>
+                <h4 style='color: #181D20; margin: 0 0 0.35rem 0;'>Tidak ada tugas mendesak</h4>
+                <p style='color: #58626E; font-size: 0.88rem; margin: 0;'>Seluruh tugas terdaftar telah diselesaikan. Kamu bisa menambah tugas baru atau meninjau refleksi mingguan.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.markdown("<div style='height: 0.85rem;'></div>", unsafe_allow_html=True)
+
+    # ==========================================
+    # 3. STRATEGI BELAJAR YANG DISARANKAN
+    # ==========================================
+    dom = str(user.get("dominant_preference") or "Visual").strip()
+    jenis_tugas_aktif = (
+        nearest_task["jenis"].replace("_", " ").title() if nearest_task else ""
+    )
+    sub_strategi = (
+        f"Strategi yang relevan dengan preferensi <strong>{aman_html(dom)}</strong> dan tugas <strong>{aman_html(jenis_tugas_aktif)}</strong>."
+        if jenis_tugas_aktif
+        else f"Strategi yang relevan dengan preferensi belajar <strong>{aman_html(dom)}</strong>."
+    )
+
+    st.markdown(
+        f"""
+        <div class='editorial-card' style='padding: 1.25rem 1.5rem; margin-bottom: 0.65rem;'>
+            <div style='display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;'>
+                <div>
+                    <div style='font-size: 1.05rem; font-weight: 700; color: #181D20;'>Strategi Belajar yang Disarankan</div>
+                    <div style='font-size: 0.84rem; color: #58626E; margin-top: 0.2rem;'>{sub_strategi}</div>
+                </div>
+                <span class='academic-pill pill-tag'>Preferensi: {aman_html(dom)}</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    cards = load_strategy_cards()
+    konteks_strategi = {
+        "V01": {
+            "jenis": ["ujian", "kuis", "rangkuman", "makalah", "presentasi"],
+            "kapan": "Cocok saat memulai dari nol untuk memecah bab materi besar menjadi cabang subtopik yang terstruktur.",
+        },
+        "V02": {
+            "jenis": ["laporan praktikum", "makalah", "analisis", "studi kasus", "proyek"],
+            "kapan": "Cocok saat menghubungkan sebab-akibat, alur sistem, atau keterkaitan antarvariabel pada laporan/analisis.",
+        },
+        "V03": {
+            "jenis": ["laporan praktikum", "proyek", "pemrograman", "algoritma"],
+            "kapan": "Cocok untuk memetakan langkah eksekusi, percabangan logika, atau tahapan percobaan praktikum.",
+        },
+        "V04": {
+            "jenis": ["ujian", "kuis", "presentasi", "rangkuman"],
+            "kapan": "Cocok saat perlu membandingkan dua metode, teori, atau hasil percobaan secara berdampingan.",
+        },
+        "V05": {
+            "jenis": ["laporan praktikum", "proyek", "desain", "presentasi"],
+            "kapan": "Cocok untuk menyusun kerangka tampilan antarmuka, sketsa arsitektur, atau alur slide presentasi.",
+        },
+    }
+
+    def skor_kartu(card: dict):
+        cid = str(card.get("id", "")).upper()
+        mod_cocok = dom.lower() in str(card.get("modality", "")).lower()
+        jenis_json = [str(j).lower() for j in (card.get("jenis_tugas") or [])]
+        jenis_map = konteks_strategi.get(cid, {}).get("jenis", [])
+        semua_jenis = jenis_json + jenis_map
+        tugas_cocok = bool(
+            jenis_tugas_aktif
+            and any(
+                j in jenis_tugas_aktif.lower() or jenis_tugas_aktif.lower() in j
+                for j in semua_jenis
+            )
+        )
+        return (int(mod_cocok and tugas_cocok), int(mod_cocok), int(tugas_cocok))
+
+    card_recs = sorted(cards, key=skor_kartu, reverse=True)[:2]
+    strat_cols = st.columns(len(card_recs) if card_recs else 1)
+    for col_s, c in zip(strat_cols, card_recs):
+        with col_s:
+            cid = str(c.get("id", "")).upper()
+            mod_cocok = dom.lower() in str(c.get("modality", "")).lower()
+            jenis_json = [str(j).lower() for j in (c.get("jenis_tugas") or [])]
+            jenis_map = konteks_strategi.get(cid, {}).get("jenis", [])
+            tugas_cocok = bool(
+                jenis_tugas_aktif
+                and any(
+                    j in jenis_tugas_aktif.lower() or jenis_tugas_aktif.lower() in j
+                    for j in (jenis_json + jenis_map)
+                )
+            )
+
+            if mod_cocok and tugas_cocok:
+                badge_kanan = f"Cocok: {aman_html(dom)} &bull; {aman_html(jenis_tugas_aktif)}"
+                alasan_teks = (
+                    f"Selaras dengan preferensi <strong>{aman_html(dom)}</strong> dan efektif untuk "
+                    f"tugas bertipe <strong>{aman_html(jenis_tugas_aktif)}</strong>."
+                )
+            elif mod_cocok:
+                badge_kanan = f"Sesuai Preferensi {aman_html(dom)}"
+                alasan_teks = f"Mendukung cara belajarmu yang dominan <strong>{aman_html(dom)}</strong>."
+            else:
+                badge_kanan = f"Relevan: {aman_html(jenis_tugas_aktif or 'Tugas Aktif')}"
+                alasan_teks = f"Alur kerjanya sesuai untuk karakter tugas <strong>{aman_html(jenis_tugas_aktif or 'kuliah')}</strong>."
+
+            kapan_teks = (
+                konteks_strategi.get(cid, {}).get("kapan")
+                or str(c.get("suitable_for") or "").strip()
+                or "Cocok digunakan saat memetakan struktur inti tugas sebelum mulai mengerjakan."
+            )
+
             st.markdown(
                 f"""
-                <div style='background: #FFFFFF; border: 1px solid #E6E3DB; border-radius: 8px; padding: 0.85rem 1.15rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;'>
-                    <div>
-                        <div style='font-weight: 600; font-size: 0.925rem; color: #181D20;'>{aman_html(t['nama'])}</div>
-                        <div style='font-size: 0.8rem; color: #58626E; margin-top: 0.2rem;'>
-                            {aman_html(t['matkul'])} &bull; {aman_html(t_type)} &bull; {format_duration(t['estimasi_menit'])}
-                        </div>
+                <div class='editorial-card' style='padding: 1.15rem 1.35rem; height: 100%;'>
+                    <div style='display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0.35rem;'>
+                        <span class='academic-pill pill-tag'>{aman_html(cid)} &bull; {aman_html(c.get('modality', ''))}</span>
+                        <span style='font-size: 0.74rem; color: #18524B; font-weight: 600; text-align: right;'>{badge_kanan}</span>
                     </div>
-                    <div style='text-align: right;'>
-                        <span class='academic-pill pill-pending'>{t['tenggat'].strftime('%d %b %H:%M')}</span>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        if st.button("Lihat Seluruh Daftar Tugas", use_container_width=True):
-            st.session_state.current_page = "Tugas"
-            st.rerun()
-
-    with col_right:
-        st.markdown(
-            "<div style='font-size: 1.15rem; font-weight: 700; color: #181D20; margin-bottom: 0.75rem;'>Rekomendasi Strategi Belajar</div>",
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            "<p style='font-size: 0.85rem; color: #58626E; margin-top: -0.4rem; margin-bottom: 0.85rem;'>Disesuaikan dengan preferensi dominan dan konteks tugas.</p>",
-            unsafe_allow_html=True,
-        )
-        cards = load_strategy_cards()
-        dom = user.get("dominant_preference", "Visual")
-        filtered_cards = [c for c in cards if dom.lower() in c.get("modality", "").lower()]
-        card_recs = filtered_cards[:2] if filtered_cards else cards[:2]
-
-        for c in card_recs:
-            st.markdown(
-                f"""
-                <div class='editorial-card' style='padding: 1.15rem 1.35rem;'>
-                    <div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;'>
-                        <span class='academic-pill pill-tag'>{c.get('id', '')} &bull; {c.get('modality', '')}</span>
-                        <span style='font-size: 0.75rem; color: #18524B; font-weight: 600;'>Sesuai Preferensi</span>
-                    </div>
-                    <h4 style='margin: 0.25rem 0 0.4rem 0; color: #181D20; font-size: 1.05rem;'>{c.get('strategy_name', '')}</h4>
-                    <p style='font-size: 0.85rem; color: #58626E; line-height: 1.5; margin-bottom: 0.65rem;'>
-                        {c.get('description', '')}
+                    <h4 style='margin: 0.25rem 0 0.4rem 0; color: #181D20; font-size: 1.05rem;'>{aman_html(c.get('strategy_name', ''))}</h4>
+                    <p style='font-size: 0.84rem; color: #58626E; line-height: 1.5; margin-bottom: 0.55rem;'>
+                        {aman_html(c.get('description', ''))}
                     </p>
-                    <div style='background: #F6F4EE; padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 0.8rem; color: #38424D;'>
-                        <strong>Contoh:</strong> {c.get('example_for_college_task', '-')}
+                    <div style='border-top: 1px solid #ECE9E1; padding-top: 0.5rem; margin-bottom: 0.55rem; font-size: 0.79rem; color: #38424D; line-height: 1.45;'>
+                        <div style='margin-bottom: 0.25rem;'><strong>Alasan:</strong> {alasan_teks}</div>
+                        <div><strong>Kapan digunakan:</strong> {aman_html(kapan_teks)}</div>
+                    </div>
+                    <div style='background: #F6F4EE; padding: 0.45rem 0.7rem; border-radius: 6px; font-size: 0.79rem; color: #38424D;'>
+                        <strong>Contoh:</strong> {aman_html(c.get('example_for_college_task', '-'))}
                     </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-        if st.button("Eksplorasi Katalog Strategi", use_container_width=True):
-            st.session_state.current_page = "Strategi"
-            st.rerun()
+    if st.button("Eksplorasi Katalog Strategi", use_container_width=True):
+        st.session_state.current_page = "Strategi"
+        st.rerun()
+
+    st.markdown("<div style='height: 0.85rem;'></div>", unsafe_allow_html=True)
+
+    # ==========================================
+    # 4. TUGAS MINGGU INI (FULL WIDTH UNIFIED)
+    # ==========================================
+    tugas_lainnya = sorted_active[1:4]
+    if tugas_lainnya:
+        baris_tugas_html = []
+        for idx_item, t in enumerate(tugas_lainnya, start=1):
+            t_type = t["jenis"].replace("_", " ").title()
+            item_html = (
+                "<div style='background: #FAF9F6; border: 1px solid #ECE8DF; border-radius: 8px; "
+                "padding: 0.8rem 1.05rem; margin-bottom: 0.55rem; display: flex; justify-content: space-between; "
+                "align-items: center; gap: 12px;'>"
+                "<div style='display: flex; align-items: center; gap: 0.75rem;'>"
+                "<span style='width: 24px; height: 24px; border-radius: 6px; background: #EAE6DC; color: #38424D; "
+                "font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;'>"
+                f"{idx_item}</span>"
+                "<div>"
+                f"<div style='font-weight: 600; font-size: 0.92rem; color: #181D20;'>{aman_html(t['nama'])}</div>"
+                f"<div style='font-size: 0.79rem; color: #58626E; margin-top: 0.15rem;'>{aman_html(t['matkul'])} &bull; {aman_html(t_type)} &bull; {format_duration(t['estimasi_menit'])}</div>"
+                "</div></div>"
+                f"<div style='text-align: right; flex-shrink: 0;'><span class='academic-pill pill-pending'>{t['tenggat'].strftime('%d %b %H:%M')}</span></div>"
+                "</div>"
+            )
+            baris_tugas_html.append(item_html)
+        isi_tugas_html = "".join(baris_tugas_html)
+    else:
+        isi_tugas_html = (
+            "<div style='background: #FAF9F6; border: 1px dashed #DCD7CC; border-radius: 8px; "
+            "padding: 0.85rem 1.05rem; font-size: 0.84rem; color: #58626E;'>"
+            "Tidak ada antrean tugas aktif lain di luar prioritas utama saat ini.</div>"
+        )
+
+    kartu_minggu_html = (
+        "<div class='editorial-card' style='padding: 1.35rem 1.55rem; margin-bottom: 0.65rem;'>"
+        "<div style='display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; "
+        "gap: 8px; padding-bottom: 0.8rem; margin-bottom: 0.85rem; border-bottom: 1px solid #ECE9E1;'>"
+        "<div>"
+        "<div style='font-size: 1.05rem; font-weight: 700; color: #181D20;'>Tugas Minggu Ini</div>"
+        "<div style='font-size: 0.83rem; color: #58626E; margin-top: 0.15rem;'>Antrean tugas aktif berikutnya di luar prioritas utama hari ini.</div>"
+        "</div>"
+        f"<span class='academic-pill pill-tag'>{len(tugas_lainnya)} antrean</span>"
+        "</div>"
+        f"{isi_tugas_html}"
+        "</div>"
+    )
+    st.markdown(kartu_minggu_html, unsafe_allow_html=True)
+
+    if st.button("Lihat Seluruh Daftar Tugas", use_container_width=True):
+        st.session_state.current_page = "Tugas"
+        st.rerun()
 
 
 # ==========================================
@@ -893,12 +1112,63 @@ def render_tasks():
         except SelarasAPIError as e:
             st.error(pesan_error_ramah(e))
 
-    tab_list, tab_add = st.tabs(["Daftar Tugas", "Tambah Tugas Baru"])
+    notif_sukses = st.session_state.pop("notif_tugas_sukses", None)
+    if notif_sukses:
+        st.toast(notif_sukses)
+        st.success(notif_sukses)
 
-    with tab_list:
+    if st.session_state.pop("pindah_ke_daftar_tugas", False):
+        st.session_state["tab_manajemen_tugas"] = "Daftar Tugas"
+    if "tab_manajemen_tugas" not in st.session_state:
+        st.session_state["tab_manajemen_tugas"] = "Daftar Tugas"
+
+    # Gaya tab menyerupai tab asli untuk radio Daftar Tugas / Tambah Tugas Baru
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stRadio"] > div[role="radiogroup"] {
+            gap: 0.35rem;
+            border-bottom: 1px solid #E6E3DB;
+            padding-bottom: 0.45rem;
+            margin-bottom: 1rem;
+        }
+        div[data-testid="stRadio"] > div[role="radiogroup"] > label {
+            background: #FAF9F6;
+            border: 1px solid #E6E3DB;
+            border-radius: 8px 8px 0 0;
+            padding: 0.45rem 1rem !important;
+            margin-right: 0 !important;
+            cursor: pointer;
+        }
+        div[data-testid="stRadio"] > div[role="radiogroup"] > label > div:first-child {
+            display: none !important;
+        }
+        div[data-testid="stRadio"] > div[role="radiogroup"] > label:has(input:checked) {
+            background: #FFFFFF !important;
+            border-color: #18524B !important;
+            border-bottom-color: #FFFFFF !important;
+        }
+        div[data-testid="stRadio"] > div[role="radiogroup"] > label:has(input:checked) p {
+            color: #18524B !important;
+            font-weight: 700 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    tampilan_aktif = st.radio(
+        "Tampilan Tugas",
+        options=["Daftar Tugas", "Tambah Tugas Baru"],
+        key="tab_manajemen_tugas",
+        horizontal=True,
+        label_visibility="collapsed",
+    )
+
+    if tampilan_aktif == "Daftar Tugas":
         tasks = st.session_state.tasks
         if not tasks:
-            st.info("Belum ada tugas kuliah tersimpan. Gunakan tab 'Tambah Tugas Baru' untuk mencatat tugas.")
+            st.info("Belum ada tugas kuliah tersimpan. Pilih 'Tambah Tugas Baru' di atas untuk mencatat tugas.")
         else:
             filter_mode = st.pills("Filter Tampilan", ["Semua", "Sedang Dikerjakan", "Belum Dimulai", "Selesai"], default="Semua")
             filtered_tasks = tasks
@@ -929,15 +1199,15 @@ def render_tasks():
                         </div>
                         <div style='display: flex; gap: 8px; flex-wrap: wrap; margin: 0.5rem 0 0.75rem 0;'>
                             <span class='academic-pill pill-pending'>Jenis: {aman_html(t_type)}</span>
-                            <span class='academic-pill pill-pending'>Bobot: {t['bobot']}</span>
-                            <span class='academic-pill pill-pending'>Estimasi: {format_duration(t['estimasi_menit'])} ({t['estimasi_menit']} mnt)</span>
+                            <span class='academic-pill pill-pending'>Tingkat Kesulitan: {t['bobot']}</span>
+                            <span class='academic-pill pill-pending'>Estimasi Waktu Pengerjaan: {format_duration(t['estimasi_menit'])} ({t['estimasi_menit']} mnt)</span>
                             <span class='academic-pill pill-pending'>Tenggat: {t['tenggat'].strftime('%d %b %Y, %H:%M')}</span>
                         </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
-                b_c1, b_c2, b_c3, _ = st.columns([1.2, 1.2, 1.0, 2.5])
+                b_c1, b_c2, b_c3, _ = st.columns([1.2, 1.2, 1.35, 2.15])
                 with b_c1:
                     if t["status"] != "Selesai":
                         if st.button("Rancang Jadwal", key=f"plan_{t['id']}", use_container_width=True):
@@ -953,6 +1223,7 @@ def render_tasks():
                                 try:
                                     client.ubah_status(t["id"], status_ui_ke_server("Selesai"))
                                     _sinkron_tugas_dari_api(client)
+                                    st.session_state.notif_tugas_sukses = f"Tugas '{t['nama']}' ditandai selesai."
                                     st.rerun()
                                 except SelarasAPIError as e:
                                     st.error(pesan_error_ramah(e))
@@ -967,93 +1238,146 @@ def render_tasks():
                                     st.rerun()
                                 except SelarasAPIError as e:
                                     st.error(pesan_error_ramah(e))
+                with b_c3:
+                    kunci_konfirmasi = f"konfirmasi_hapus_{t['id']}"
+                    if not st.session_state.get(kunci_konfirmasi, False):
+                        if st.button("Hapus", key=f"del_{t['id']}", use_container_width=True):
+                            st.session_state[kunci_konfirmasi] = True
+                            st.rerun()
+                    else:
+                        c_ya, c_batal = st.columns(2)
+                        with c_ya:
+                            if st.button("Yakin", key=f"confirm_del_{t['id']}", type="primary", use_container_width=True):
+                                if client is None:
+                                    st.error("Silakan masuk terlebih dahulu untuk menghapus tugas.")
+                                else:
+                                    try:
+                                        client.hapus_tugas(t["id"])
+                                        st.session_state.pop(kunci_konfirmasi, None)
+                                        _sinkron_tugas_dari_api(client)
+                                        st.session_state.notif_tugas_sukses = f"Tugas '{t['nama']}' berhasil dihapus."
+                                        st.rerun()
+                                    except SelarasAPIError as e:
+                                        st.error(pesan_error_ramah(e))
+                        with c_batal:
+                            if st.button("Batal", key=f"cancel_del_{t['id']}", use_container_width=True):
+                                st.session_state.pop(kunci_konfirmasi, None)
+                                st.rerun()
 
-    with tab_add:
-        st.markdown(
-            """
-            <div class='academic-notice'>
-                <strong>Ketentuan Estimasi Backend:</strong> Opsi jenis tugas mengambil langsung dari pustaka resmi 
-                <code>services.tools.effort.MENIT_DASAR</code>. Estimasi menit dihitung secara real-time via 
-                <code>estimate_effort(jenis, bobot)</code>.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
+    else:
         jenis_options = list(MENIT_DASAR.keys())
 
-        with st.form("form_tambah_tugas_editorial"):
-            f_nama = st.text_input("Nama / Judul Tugas Kuliah", placeholder="Contoh: Laporan Akhir Analisis Jaringan Komputer")
-            f_matkul = st.text_input("Nama Mata Kuliah", placeholder="Contoh: Komunikasi Data dan Jaringan")
+        f_nama = st.text_input(
+            "Nama / Judul Tugas Kuliah",
+            key="input_f_nama_tugas",
+            placeholder="Contoh: Laporan Akhir Analisis Jaringan Komputer",
+        )
+        f_matkul = st.text_input(
+            "Mata Kuliah",
+            key="input_f_matkul_tugas",
+            placeholder="Contoh: Komunikasi Data dan Jaringan",
+        )
 
-            col_jenis, col_bobot = st.columns(2)
-            with col_jenis:
-                f_jenis = st.selectbox(
-                    "Jenis Tugas (Standar Backend)",
-                    options=jenis_options,
-                    format_func=lambda x: f"{x.replace('_', ' ').title()} (Menit Dasar: {MENIT_DASAR[x]}m)",
+        col_jenis, col_bobot = st.columns(2)
+        with col_jenis:
+            f_jenis = st.selectbox(
+                "Jenis Tugas",
+                options=jenis_options,
+                key="input_f_jenis_tugas",
+                format_func=lambda x: f"{x.replace('_', ' ').title()} (Menit Dasar: {MENIT_DASAR[x]}m)",
+            )
+        with col_bobot:
+            f_bobot = st.slider(
+                "Tingkat Kesulitan Tugas (0.0 = Ringan, 1.0 = Sangat Kompleks)",
+                min_value=0.0,
+                max_value=1.0,
+                value=0.25,
+                step=0.05,
+                key="input_f_bobot_tugas",
+            )
+            with st.popover("Panduan Tingkat Kesulitan"):
+                st.markdown(
+                    "| Rentang | Kategori | Tambahan Waktu | Kondisi Tugas |\n"
+                    "| :--- | :--- | :--- | :--- |\n"
+                    "| **0.00 - 0.15** | Ringan | `+0%` s.d. `+15%` | Materi dikuasai, instruksi jelas |\n"
+                    "| **0.20 - 0.35** | Normal | `+20%` s.d. `+35%` | Tugas rutin, referensi ringan |\n"
+                    "| **0.40 - 0.65** | Menengah - Sulit | `+40%` s.d. `+65%` | Analisis, data baru, atau debugging |\n"
+                    "| **0.70 - 1.00** | Sangat Kompleks | `+70%` s.d. `+100%` | Topik baru, riset panjang, atau proyek besar"
                 )
-            with col_bobot:
-                f_bobot = st.slider(
-                    "Bobot Kesulitan Tugas (0.0 = Ringan, 1.0 = Sangat Kompleks)",
-                    min_value=0.0,
-                    max_value=1.0,
-                    value=0.25,
-                    step=0.05,
-                )
+        persen_kesulitan = int(round(f_bobot * 100))
+        estimasi_kalkulasi = estimate_effort(jenis=f_jenis, bobot=f_bobot)
+        estimasi_ramah_html = (
+            "<div style='background: #EDF5F4; border: 1px solid #D0E5E3; border-radius: 10px; "
+            "padding: 1.05rem 1.25rem; margin: 0.65rem 0 1.05rem 0;'>"
+            "<div style='font-size: 0.775rem; text-transform: uppercase; font-weight: 700; "
+            "color: #18524B; letter-spacing: 0.06em; margin-bottom: 0.35rem;'>"
+            "Estimasi Waktu Pengerjaan</div>"
+            f"<div style='font-size: 1.55rem; font-weight: 800; color: #18524B; line-height: 1.2;'>"
+            f"{format_duration(estimasi_kalkulasi)}</div>"
+            "<div style='font-size: 0.84rem; color: #38424D; margin-top: 0.25rem; margin-bottom: 0.85rem;'>"
+            "Estimasi setelah penyesuaian tingkat kesulitan tugas.</div>"
+            "<div style='display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem;'>"
+            "<div style='background: #FFFFFF; border: 1px solid #D6E7E5; border-radius: 8px; padding: 0.65rem 0.85rem;'>"
+            "<div style='font-size: 0.75rem; color: #58626E; margin-bottom: 0.15rem;'>Waktu dasar</div>"
+            f"<div style='font-size: 0.98rem; font-weight: 700; color: #181D20;'>{MENIT_DASAR[f_jenis]} menit</div>"
+            "</div>"
+            "<div style='background: #FFFFFF; border: 1px solid #D6E7E5; border-radius: 8px; padding: 0.65rem 0.85rem;'>"
+            "<div style='font-size: 0.75rem; color: #58626E; margin-bottom: 0.15rem;'>Penyesuaian kesulitan</div>"
+            f"<div style='font-size: 0.98rem; font-weight: 700; color: #18524B;'>+{persen_kesulitan}%</div>"
+            "</div>"
+            "</div>"
+            "</div>"
+        )
+        st.markdown(estimasi_ramah_html, unsafe_allow_html=True)
 
-            # Hitung estimasi real-time dari backend asli
-            estimasi_kalkulasi = estimate_effort(jenis=f_jenis, bobot=f_bobot)
-            st.markdown(
-                f"""
-                <div style='background: #EDF5F4; border: 1px solid #D0E5E3; border-radius: 8px; padding: 0.85rem 1.15rem; margin: 0.5rem 0 1rem 0;'>
-                    <div style='font-size: 0.775rem; text-transform: uppercase; font-weight: 700; color: #18524B; letter-spacing: 0.05em;'>
-                        Hasil Perhitungan estimate_effort
-                    </div>
-                    <div style='font-size: 1.25rem; font-weight: 700; color: #18524B;'>
-                        {format_duration(estimasi_kalkulasi)} <span style='font-size: 0.9rem; font-weight: 500;'>({estimasi_kalkulasi} menit)</span>
-                    </div>
-                    <div style='font-size: 0.8rem; color: #58626E;'>Formula: ceil({MENIT_DASAR[f_jenis]}m &times; (1 + {f_bobot}))</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+        col_tgl, col_jam = st.columns(2)
+        with col_tgl:
+            f_tgl = st.date_input(
+                "Tanggal Tenggat (Deadline)",
+                value=datetime.now().date() + timedelta(days=3),
+                key="input_f_tgl_tugas",
+            )
+        with col_jam:
+            f_jam = st.time_input(
+                "Jam Tenggat",
+                value=time(23, 59),
+                key="input_f_jam_tugas",
             )
 
-            col_tgl, col_jam = st.columns(2)
-            with col_tgl:
-                f_tgl = st.date_input("Tanggal Tenggat (Deadline)", value=datetime.now().date() + timedelta(days=3))
-            with col_jam:
-                f_jam = st.time_input("Jam Tenggat", value=time(23, 59))
+        f_status = st.selectbox(
+            "Status Pengerjaan",
+            options=["Belum Dimulai", "Sedang Dikerjakan", "Selesai", "Terlambat"],
+            index=0,
+            key="input_f_status_tugas",
+        )
 
-            f_status = st.selectbox(
-                "Status Pengerjaan Awal",
-                options=["Belum Dimulai", "Sedang Dikerjakan", "Selesai", "Terlambat"],
-                index=0,
-            )
+        submit_tugas = st.button("Simpan Tugas", type="primary", key="btn_simpan_tugas_baru")
 
-            submit_tugas = st.form_submit_button("Simpan Tugas Baru", type="primary")
+        if submit_tugas:
+            if not f_nama.strip() or not f_matkul.strip():
+                st.error("Nama tugas dan mata kuliah wajib diisi.")
+            elif client is None:
+                st.error("Silakan masuk terlebih dahulu sebelum menambahkan tugas.")
+            else:
+                tenggat_dt = datetime.combine(f_tgl, f_jam)
+                try:
+                    hasil_buat = client.buat_tugas(
+                        judul=f_nama.strip(),
+                        matkul=f_matkul.strip(),
+                        jenis=f_jenis,
+                        bobot=float(f_bobot),
+                        tenggat=tenggat_dt,
+                    )
+                    if f_status != "Belum Dimulai" and isinstance(hasil_buat, dict) and hasil_buat.get("id"):
+                        client.ubah_status(hasil_buat["id"], status_ui_ke_server(f_status))
+                    _sinkron_tugas_dari_api(client)
+                    st.session_state._tugas_sudah_dimuat = True
+                    st.session_state.notif_tugas_sukses = f"Tugas '{f_nama.strip()}' berhasil ditambahkan!"
+                    st.session_state.pindah_ke_daftar_tugas = True
+                    st.rerun()
+                except SelarasAPIError as e:
+                    st.error(pesan_error_ramah(e))
 
-            if submit_tugas:
-                if not f_nama.strip() or not f_matkul.strip():
-                    st.error("Nama tugas dan nama mata kuliah wajib diisi.")
-                elif client is None:
-                    st.error("Silakan masuk terlebih dahulu sebelum menambahkan tugas.")
-                else:
-                    tenggat_dt = datetime.combine(f_tgl, f_jam)
-                    try:
-                        client.buat_tugas(
-                            judul=f_nama.strip(),
-                            matkul=f_matkul.strip(),
-                            jenis=f_jenis,
-                            bobot=float(f_bobot),
-                            tenggat=tenggat_dt,
-                        )
-                        _sinkron_tugas_dari_api(client)
-                        st.session_state._tugas_sudah_dimuat = True
-                        st.success(f"Tugas '{f_nama}' berhasil ditambahkan ke sistem!")
-                        st.rerun()
-                    except SelarasAPIError as e:
-                        st.error(pesan_error_ramah(e))
 
 
 # ==========================================
@@ -1062,8 +1386,9 @@ def render_tasks():
 def render_planner():
     st.markdown("<div class='editorial-header-title'>Rancang Jadwal Belajar (Planner)</div>", unsafe_allow_html=True)
     st.markdown(
-        "<div class='editorial-header-sub'>Alokasikan sesi pengerjaan tugas ke dalam slot waktu luang dengan validasi aturan constraint RB-05.</div>",
+        "<div class='editorial-header-sub'>Alokasikan sesi pengerjaan tugas ke dalam slot waktu luang secara terstruktur dan realistis.</div>",
         unsafe_allow_html=True,
+        help="Panduan bobot (tambahan waktu dari durasi dasar): 0.00-0.15 Sangat Ringan (+0% s.d. +15%, materi sudah dikuasai); 0.20-0.35 Normal (+20% s.d. +35%, tugas rutin/referensi ringan); 0.40-0.65 Menengah-Sulit (+40% s.d. +65%, analisis/data/debugging); 0.70-1.00 Sangat Kompleks (+70% s.d. +100%, topik baru/riset panjang).",
     )
 
     tasks = st.session_state.tasks
@@ -1108,6 +1433,8 @@ def render_planner():
     )
 
     # Jendela Slot Waktu Luang Mahasiswa (kapasitas dihitung server saat preview/konfirmasi)
+    if "free_slots" not in st.session_state:
+        st.session_state.free_slots = []
     free_slots = st.session_state.free_slots
 
     col_slot_left, col_slot_right = st.columns([1.3, 1.0])
@@ -1117,28 +1444,34 @@ def render_planner():
         st.caption("Daftar waktu luang yang dialokasikan sebelum tenggat tugas.")
 
         if not free_slots:
-            st.warning("Belum ada slot waktu luang yang dialokasikan.")
+            st.warning("Isi waktu belajarmu dulu pada panel Tambah Slot Waktu Luang sebelum menyusun jadwal.")
         else:
             for i, (start, end) in enumerate(free_slots):
-                durasi = int((end - start).total_seconds() / 60)
-                is_before_deadline = end <= current_task["tenggat"]
-                tag_deadline = "<span class='academic-pill pill-selesai'>Sebelum Tenggat</span>" if is_before_deadline else "<span class='academic-pill pill-late'>Melewati Tenggat</span>"
+                c_slot_card, c_slot_del = st.columns([5.5, 1.0], vertical_alignment="center")
+                with c_slot_card:
+                    durasi = int((end - start).total_seconds() / 60)
+                    is_before_deadline = end <= current_task["tenggat"]
+                    tag_deadline = "<span class='academic-pill pill-selesai'>Sebelum Tenggat</span>" if is_before_deadline else "<span class='academic-pill pill-late'>Melewati Tenggat</span>"
 
-                st.markdown(
-                    f"""
-                    <div class='time-block-row'>
-                        <div>
-                            <strong>Slot {i + 1}:</strong> {start.strftime('%a, %d %b %Y')} &bull; {start.strftime('%H:%M')} &mdash; {end.strftime('%H:%M')} WIB
+                    st.markdown(
+                        f"""
+                        <div class='time-block-row'>
+                            <div>
+                                <strong>Slot {i + 1}:</strong> {start.strftime('%a, %d %b %Y')} &bull; {start.strftime('%H:%M')} &mdash; {end.strftime('%H:%M')} WIB
+                            </div>
+                            <div style='display: flex; gap: 8px; align-items: center;'>
+                                <span style='font-size: 0.825rem; font-weight: 600; color: #58626E;'>{durasi} mnt</span>
+                                {tag_deadline}
+                            </div>
                         </div>
-                        <div style='display: flex; gap: 8px; align-items: center;'>
-                            <span style='font-size: 0.825rem; font-weight: 600; color: #58626E;'>{durasi} mnt</span>
-                            {tag_deadline}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+                        """,
+                        unsafe_allow_html=True,
+                    )
 
+                with c_slot_del:
+                    if st.button("Hapus", key=f"hapus_slot_{i}_{int(start.timestamp())}", use_container_width=True):
+                        st.session_state.free_slots.pop(i)
+                        st.rerun()
     with col_slot_right:
         st.markdown("<div style='font-size: 1.05rem; font-weight: 700; color: #181D20; margin-bottom: 0.5rem;'>Tambah Slot Waktu Luang</div>", unsafe_allow_html=True)
         with st.form("form_slot_baru"):
@@ -1153,17 +1486,79 @@ def render_planner():
                 if dt_mulai >= dt_selesai:
                     st.error("Waktu mulai harus lebih awal dari waktu selesai.")
                 else:
-                    st.session_state.free_slots.append((dt_mulai, dt_selesai))
-                    st.success("Slot waktu luang berhasil ditambahkan!")
-                    st.rerun()
+                    if "free_slots" not in st.session_state:
+                        st.session_state.free_slots = []
+                    bentrok_slot = next(
+                        ((s, e) for s, e in st.session_state.free_slots if dt_mulai < e and dt_selesai > s),
+                        None,
+                    )
+                    if bentrok_slot is not None:
+                        s_ada, e_ada = bentrok_slot
+                        st.error(
+                            f"Waktu bentrok dengan slot yang sudah ada ({s_ada.strftime('%d %b %Y %H:%M')} - {e_ada.strftime('%H:%M')} WIB). Pilih rentang waktu lain."
+                        )
+                    else:
+                        st.session_state.free_slots.append((dt_mulai, dt_selesai))
+                        st.success("Slot waktu luang berhasil ditambahkan!")
+                        st.rerun()
 
-        if st.button("Reset ke Slot Bawaan", use_container_width=True):
-            st.session_state.free_slots = buat_slot_default(datetime.now())
-            st.rerun()
+        # Reset ke Slot Bawaan dinonaktifkan: slot wajib diinput manual oleh user
+            # st.rerun()
 
     st.markdown("<br><hr style='border: none; border-top: 1px solid #E6E3DB;'><br>", unsafe_allow_html=True)
 
     # Eksekusi Auto-Planner
+    # Ringkasan Kecukupan Waktu (real-time dari slot sebelum tenggat)
+    kebutuhan_menit = int(current_task.get("estimasi_menit", 0))
+    tersedia_menit = sum(
+        max(0, int((end - start).total_seconds() // 60))
+        for start, end in free_slots
+        if end <= current_task["tenggat"]
+    )
+    persen_terpenuhi = min(100.0, (tersedia_menit / kebutuhan_menit * 100.0)) if kebutuhan_menit > 0 else 100.0
+    kurang_menit = max(0, kebutuhan_menit - tersedia_menit)
+    is_cukup = kurang_menit == 0 and kebutuhan_menit > 0
+
+    badge_bg = "#E6F4EA" if is_cukup else "#FEF3C7"
+    badge_fg = "#137333" if is_cukup else "#92400E"
+    badge_txt = "Cukup" if is_cukup else "Belum cukup"
+    bar_color = "#18524B" if is_cukup else "#D97706"
+    persen_str = f"{persen_terpenuhi:.1f}".replace(".", ",")
+    ket_kurang = (
+        "Semua kebutuhan waktu tugas sudah tercukupi."
+        if is_cukup
+        else f"Kurang {format_duration(kurang_menit)}"
+    )
+
+    st.markdown(
+        f"""
+        <div style='background: #FFFFFF; border: 1px solid #E6E3DB; border-radius: 14px; padding: 1.15rem 1.3rem; margin-bottom: 1rem;'>
+            <div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;'>
+                <div style='font-size: 1rem; font-weight: 700; color: #181D20;'>Kecukupan Waktu</div>
+                <span style='background: {badge_bg}; color: {badge_fg}; font-size: 0.78rem; font-weight: 700; padding: 0.25rem 0.7rem; border-radius: 999px;'>{badge_txt}</span>
+            </div>
+            <div style='display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.9rem;'>
+                <div style='background: #F8F7F4; border: 1px solid #ECE9E1; border-radius: 10px; padding: 0.75rem 0.9rem;'>
+                    <div style='font-size: 0.76rem; color: #64748B; font-weight: 600; margin-bottom: 0.2rem;'>Durasi yang dibutuhkan</div>
+                    <div style='font-size: 1.05rem; font-weight: 700; color: #181D20;'>{format_duration(kebutuhan_menit)}</div>
+                </div>
+                <div style='background: #F8F7F4; border: 1px solid #ECE9E1; border-radius: 10px; padding: 0.75rem 0.9rem;'>
+                    <div style='font-size: 0.76rem; color: #64748B; font-weight: 600; margin-bottom: 0.2rem;'>Total waktu tersedia</div>
+                    <div style='font-size: 1.05rem; font-weight: 700; color: #181D20;'>{format_duration(tersedia_menit)}</div>
+                </div>
+            </div>
+            <div style='background: #ECE9E1; height: 8px; border-radius: 999px; overflow: hidden; margin-bottom: 0.45rem;'>
+                <div style='background: {bar_color}; width: {persen_terpenuhi:.1f}%; height: 100%; border-radius: 999px;'></div>
+            </div>
+            <div style='display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem;'>
+                <span style='font-weight: 700; color: #181D20;'>{persen_str}% terpenuhi</span>
+                <span style='font-weight: 600; color: {badge_fg};'>{ket_kurang}</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     st.markdown("<div style='font-size: 1.15rem; font-weight: 700; color: #181D20; margin-bottom: 0.5rem;'>Eksekusi Penjadwalan Terverifikasi (Auto-Planner)</div>", unsafe_allow_html=True)
     c_p1, c_p2 = st.columns([1.3, 1.0])
     with c_p1:
@@ -1181,6 +1576,9 @@ def render_planner():
         jalankan = st.button("Rancang Jadwal dengan Auto-Planner", type="primary", use_container_width=True)
 
     if jalankan:
+        if not st.session_state.get("free_slots"):
+            st.warning("Slot waktu luang masih kosong. Isi slot waktu kosong dulu pada panel Tambah Slot Waktu Luang sebelum menjalankan Auto-Planner.")
+            jalankan = False
         auth_state = st.session_state.get("auth")
         client = auth_state.get("client") if isinstance(auth_state, dict) else None
         if client is None:
@@ -1188,7 +1586,7 @@ def render_planner():
         else:
             with st.spinner("Menjalankan pratinjau penjadwalan dari server..."):
                 try:
-                    slot_dict = slot_ke_dict(st.session_state.free_slots)
+                    slot_dict = []
                     resp = client.preview_jadwal(
                         st.session_state.selected_task_id, slot_dict, maks_blok
                     )
@@ -1206,7 +1604,7 @@ def render_planner():
 
     # Buang rencana basi sebelum menampilkan hasil pratinjau
     try:
-        slot_sekarang = slot_ke_dict(st.session_state.free_slots)
+        slot_sekarang = []
     except ValueError:
         slot_sekarang = None
 
@@ -1533,23 +1931,43 @@ def render_profile():
     user = st.session_state.user
     tasks = st.session_state.tasks
 
+    if st.session_state.pop("_profil_tersimpan", False):
+        st.success("Profil dan pengaturan berhasil diperbarui.")
+        st.toast("Perubahan profil tersimpan!", icon="\u2705")
+
     col_p1, col_p2 = st.columns([1.2, 1.0])
 
     with col_p1:
         st.markdown(
             """
-            <div class='editorial-card'>
-                <h4 style='color: #181D20; margin-top: 0;'>Data Identitas Mahasiswa</h4>
+            <div class='editorial-card' style='margin-bottom: 0.75rem;'>
+                <h4 style='color: #181D20; margin: 0;'>Data Identitas Mahasiswa</h4>
+            </div>
             """,
             unsafe_allow_html=True,
         )
         with st.form("form_edit_profil"):
             p_nama = st.text_input("Nama Lengkap", value=user.get("name", "Mahasiswa"))
-            p_prodi = st.text_input("Program Studi", value=user.get("study_program", "Teknik Informatika"))
-            p_sem = st.number_input("Semester Aktif", min_value=1, max_value=14, value=user.get("semester", 5))
+            p_prodi = st.text_input("Program Studi", value=str(user.get("study_program") or ""), placeholder="Contoh: Teknik Informatika")
+            try:
+                sem_awal = max(1, min(14, int(user.get("semester", 5))))
+            except (TypeError, ValueError):
+                sem_awal = 5
+            p_sem = st.number_input("Semester Aktif", min_value=1, max_value=14, value=sem_awal)
 
             st.markdown("<hr style='border: none; border-top: 1px solid #EAE7DF; margin: 1rem 0;'>", unsafe_allow_html=True)
             st.markdown("**Konfigurasi Default Penjadwalan**")
+            from datetime import date as _date
+
+            sekarang_p = datetime.now()
+            default_mulai_p = _date(sekarang_p.year, 9, 14) if sekarang_p.month >= 8 else _date(sekarang_p.year, 2, 16)
+            mulai_tersimpan = user.get("semester_start")
+            try:
+                nilai_mulai = _date.fromisoformat(mulai_tersimpan) if isinstance(mulai_tersimpan, str) else default_mulai_p
+            except ValueError:
+                nilai_mulai = default_mulai_p
+            p_mulai_sem = st.date_input("Tanggal Mulai Perkuliahan Semester Ini", value=nilai_mulai)
+
             p_blok = st.slider(
                 "Default Durasi Maksimal per Blok Belajar (Menit)",
                 min_value=15,
@@ -1560,13 +1978,43 @@ def render_profile():
 
             submit_p = st.form_submit_button("Simpan Perubahan Profil", type="primary")
             if submit_p:
-                user["name"] = p_nama
-                user["study_program"] = p_prodi
-                user["semester"] = int(p_sem)
-                user["max_block_minutes"] = int(p_blok)
-                st.success("Profil dan pengaturan berhasil diperbarui.")
-                st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
+                nama_bersih = (p_nama or "").strip()
+                if not nama_bersih:
+                    st.error("Nama lengkap tidak boleh kosong.")
+                else:
+                    from apps.ui.helpers import petakan_skor_vark
+
+                    client = _ambil_client_aktif()
+                    auth = st.session_state.get("auth")
+                    berhasil = True
+                    if client is not None and isinstance(auth, dict) and auth.get("user_id"):
+                        try:
+                            skor_ui = user.get(
+                                "vark_scores",
+                                {"Visual": 0, "Aural": 0, "Read/Write": 0, "Kinesthetic": 0},
+                            )
+                            skor_server = petakan_skor_vark(skor_ui)
+                            client.ubah_profil(
+                                auth["user_id"],
+                                nama_bersih,
+                                skor_server,
+                                program_studi=(p_prodi or "Informatika").strip(),
+                                semester=int(p_sem),
+                                tanggal_mulai_semester=p_mulai_sem.isoformat(),
+                                durasi_blok_maks=int(p_blok),
+                            )
+                            auth["nama"] = nama_bersih
+                        except (SelarasAPIError, ValueError) as e:
+                            berhasil = False
+                            st.error(pesan_error_ramah(e) if isinstance(e, SelarasAPIError) else str(e))
+                    if berhasil:
+                        user["name"] = nama_bersih
+                        user["study_program"] = p_prodi
+                        user["semester"] = int(p_sem)
+                        user["semester_start"] = p_mulai_sem.isoformat()
+                        user["max_block_minutes"] = int(p_blok)
+                        st.session_state["_profil_tersimpan"] = True
+                        st.rerun()
 
     with col_p2:
         dom = user.get("dominant_preference", "Visual")

@@ -187,8 +187,8 @@ def profil_tamu_default() -> dict:
     """Profil bawaan saat pengguna belum login (mode Tamu)."""
     return {
         "name": "Tamu",
-        "study_program": "Informatika",
-        "semester": "Mahasiswa",
+        "study_program": "",
+        "semester": "",
         "vark_scores": {"Visual": 0, "Aural": 0, "Read/Write": 0, "Kinesthetic": 0},
         "dominant_preference": "Belum Dites",
         "max_block_minutes": 60,
@@ -222,7 +222,7 @@ def init_session_state():
         st.session_state.tasks = []
 
     if "free_slots" not in st.session_state:
-        st.session_state.free_slots = buat_slot_default(now)
+        st.session_state.free_slots = []
 
     # 5. State Hasil Rencana Penjadwalan Terakhir
     if "current_plan" not in st.session_state:

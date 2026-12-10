@@ -1,11 +1,16 @@
 import math
 
-MENIT_DASAR = {
+MENIT_DASAR: dict[str, int] = {
     "rangkuman": 90,
     "makalah": 240,
     "laporan_praktikum": 180,
     "presentasi": 150,
     "kuis": 60,
+    "pemrograman_koding": 180,
+    "proyek": 300,
+    "analisis_data": 180,
+    "tugas_esai": 120,
+    "tugas_lainnya": 120,
 }
 
 

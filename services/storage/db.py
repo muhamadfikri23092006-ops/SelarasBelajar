@@ -67,6 +67,16 @@ def init_db(path: str | Path = ":memory:") -> sqlite3.Connection:
             );
             """
         )
+        for kolom_sql in (
+            "ALTER TABLE profil ADD COLUMN program_studi TEXT NOT NULL DEFAULT 'Informatika'",
+            "ALTER TABLE profil ADD COLUMN semester INTEGER NOT NULL DEFAULT 5",
+            "ALTER TABLE profil ADD COLUMN tanggal_mulai_semester TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE profil ADD COLUMN durasi_blok_maks INTEGER NOT NULL DEFAULT 60",
+        ):
+            try:
+                koneksi.execute(kolom_sql)
+            except sqlite3.OperationalError:
+                pass
 
     return koneksi
 
@@ -77,6 +87,10 @@ def save_profile(
     user_id: str,
     nama: str,
     skor: dict[str, int],
+    program_studi: str = "Informatika",
+    semester: int = 5,
+    tanggal_mulai_semester: str = "",
+    durasi_blok_maks: int = 60,
 ) -> None:
     """Menyimpan atau memperbarui (upsert) profil VARK tanpa menimpa dibuat_pada."""
     if not user_id or not user_id.strip():
@@ -99,15 +113,20 @@ def save_profile(
             """
             INSERT INTO profil (
                 user_id, nama, skor_visual, skor_aural,
-                skor_read_write, skor_kinestetik, dibuat_pada
+                skor_read_write, skor_kinestetik, dibuat_pada,
+                program_studi, semester, tanggal_mulai_semester, durasi_blok_maks
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
                 nama = excluded.nama,
                 skor_visual = excluded.skor_visual,
                 skor_aural = excluded.skor_aural,
                 skor_read_write = excluded.skor_read_write,
-                skor_kinestetik = excluded.skor_kinestetik;
+                skor_kinestetik = excluded.skor_kinestetik,
+                program_studi = excluded.program_studi,
+                semester = excluded.semester,
+                tanggal_mulai_semester = excluded.tanggal_mulai_semester,
+                durasi_blok_maks = excluded.durasi_blok_maks;
             """,
             (
                 user_id.strip(),
@@ -117,6 +136,10 @@ def save_profile(
                 skor["read_write"],
                 skor["kinestetik"],
                 dibuat_pada_iso,
+                (program_studi or "Informatika").strip(),
+                int(semester),
+                (tanggal_mulai_semester or "").strip(),
+                int(durasi_blok_maks),
             ),
         )
 
@@ -126,7 +149,8 @@ def get_profile(koneksi: sqlite3.Connection, *, user_id: str) -> dict[str, Any] 
     baris = koneksi.execute(
         """
         SELECT user_id, nama, skor_visual, skor_aural,
-               skor_read_write, skor_kinestetik, dibuat_pada
+               skor_read_write, skor_kinestetik, dibuat_pada,
+               program_studi, semester, tanggal_mulai_semester, durasi_blok_maks
         FROM profil
         WHERE user_id = ?;
         """,
@@ -146,6 +170,10 @@ def get_profile(koneksi: sqlite3.Connection, *, user_id: str) -> dict[str, Any] 
             "kinestetik": baris["skor_kinestetik"],
         },
         "dibuat_pada": baris["dibuat_pada"],
+        "program_studi": baris["program_studi"],
+        "semester": baris["semester"],
+        "tanggal_mulai_semester": baris["tanggal_mulai_semester"],
+        "durasi_blok_maks": baris["durasi_blok_maks"],
     }
 
 
@@ -265,6 +293,20 @@ def update_task_status(
         kursor = koneksi.execute(
             "UPDATE tugas SET status = ? WHERE id = ?;",
             (status, tugas_id),
+        )
+    return kursor.rowcount > 0
+
+
+def delete_task(koneksi: sqlite3.Connection, *, tugas_id: int) -> bool:
+    """Menghapus tugas beserta seluruh blok jadwalnya secara atomik."""
+    with koneksi:
+        koneksi.execute(
+            "DELETE FROM blok_jadwal WHERE tugas_id = ?;",
+            (tugas_id,),
+        )
+        kursor = koneksi.execute(
+            "DELETE FROM tugas WHERE id = ?;",
+            (tugas_id,),
         )
     return kursor.rowcount > 0
 

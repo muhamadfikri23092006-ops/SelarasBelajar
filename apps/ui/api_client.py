@@ -151,6 +151,9 @@ class SelarasClient:
             kelas_error = _PETA_STATUS_ERROR.get(response.status_code, SelarasAPIError)
             raise kelas_error(pesan, status_code=response.status_code)
 
+        if response.status_code == 204 or not response.content:
+            return {}
+
         try:
             payload = response.json()
         except (ValueError, json.JSONDecodeError) as exc:
@@ -191,13 +194,25 @@ class SelarasClient:
         user_id: str,
         nama: str,
         skor: dict[str, int],
+        *,
+        program_studi: str = "Informatika",
+        semester: int = 5,
+        tanggal_mulai_semester: str = "",
+        durasi_blok_maks: int = 60,
     ) -> dict[str, Any]:
         user_id_aman = quote(user_id, safe="")
         hasil = self._kirim(
             "PUT",
             f"/api/v1/profile/{user_id_aman}",
             perlu_token=True,
-            json_body={"nama": nama, "skor": skor},
+            json_body={
+                "nama": nama,
+                "skor": skor,
+                "program_studi": program_studi,
+                "semester": int(semester),
+                "tanggal_mulai_semester": tanggal_mulai_semester,
+                "durasi_blok_maks": int(durasi_blok_maks),
+            },
         )
         if not isinstance(hasil, dict):
             raise SelarasAPIError("Respons profil harus berupa objek JSON.")
@@ -257,6 +272,13 @@ class SelarasClient:
             _path_tugas(tugas_id),
             perlu_token=True,
             json_body={"status": status},
+        )
+
+    def hapus_tugas(self, tugas_id: int) -> None:
+        self._kirim(
+            "DELETE",
+            _path_tugas(tugas_id),
+            perlu_token=True,
         )
 
     def preview_jadwal(

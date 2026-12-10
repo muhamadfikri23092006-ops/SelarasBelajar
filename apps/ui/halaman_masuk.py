@@ -25,6 +25,7 @@ def _masuk_ke_sesi(
     user_id: str,
     nama: str,
     skor_ui: dict[str, int],
+    profil_server: dict | None = None,
 ) -> None:
     st.session_state.auth = {
         "client": client,
@@ -35,6 +36,15 @@ def _masuk_ke_sesi(
     st.session_state.user["vark_scores"] = skor_ui
     st.session_state.user["dominant_preference"] = preferensi_dominan(skor_ui)
     st.session_state.user["has_tested"] = True
+    if isinstance(profil_server, dict):
+        if profil_server.get("program_studi"):
+            st.session_state.user["study_program"] = str(profil_server["program_studi"])
+        if profil_server.get("semester") is not None:
+            st.session_state.user["semester"] = int(profil_server["semester"])
+        if profil_server.get("tanggal_mulai_semester"):
+            st.session_state.user["semester_start"] = str(profil_server["tanggal_mulai_semester"])
+        if profil_server.get("durasi_blok_maks") is not None:
+            st.session_state.user["max_block_minutes"] = int(profil_server["durasi_blok_maks"])
     try:
         tugas_server = muat_tugas(client)
     except SelarasAPIError as exc:
@@ -80,6 +90,7 @@ def _proses_masuk(input_uid: str, input_token: str) -> None:
         user_id=user_id_bersih,
         nama=nama_server,
         skor_ui=skor_ui,
+        profil_server=profil,
     )
     st.session_state.current_page = "Dashboard"
     st.rerun()
@@ -138,7 +149,7 @@ def _proses_daftar(daftar_uid: str, daftar_nama: str, user_state: dict) -> None:
 def render_masuk() -> None:
     st.markdown("## Masuk & Pendaftaran Akun")
     st.caption(
-        "Hubungkan sesi SelarasBelajar dengan server API untuk menyimpan profil VARK, tugas, dan jadwal belajar."
+        "Masuk atau buat akun baru untuk menyimpan profil preferensi belajar, daftar tugas, dan jadwal belajarmu."
     )
 
     # Jika pendaftaran baru saja berhasil, tahan di layar konfirmasi token sampai dicentang
@@ -198,7 +209,7 @@ def render_masuk() -> None:
         with st.form("form_masuk_token"):
             input_uid = st.text_input(
                 "User ID",
-                placeholder="contoh: fikri_01",
+                placeholder="contoh: pelajar_01",
                 help="3-32 karakter (huruf, angka, '-', '_', '.').",
             )
             input_token = st.text_input(
@@ -231,7 +242,7 @@ def render_masuk() -> None:
         with st.form("form_daftar_akun"):
             daftar_uid = st.text_input(
                 "User ID Baru",
-                placeholder="contoh: fikri_ubj26",
+                placeholder="contoh: pelajar_ubj26",
                 help="3-32 karakter: huruf, angka, '-', '_', atau '.'.",
                 disabled=not sudah_tes_vark,
             )

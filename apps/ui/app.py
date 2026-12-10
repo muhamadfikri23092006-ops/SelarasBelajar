@@ -39,6 +39,35 @@ def main():
     init_session_state()
     inject_custom_css()
 
+    # Paksa rata kiri tombol sidebar lewat inline style agar tidak tertimpa Emotion CSS Streamlit
+    st.components.v1.html(
+        """
+        <script>
+        (function() {
+            const doc = window.parent.document;
+            function ratakanKiriSidebar() {
+                const buttons = doc.querySelectorAll('[data-testid="stSidebar"] button');
+                buttons.forEach(btn => {
+                    btn.style.setProperty('display', 'flex', 'important');
+                    btn.style.setProperty('justify-content', 'flex-start', 'important');
+                    btn.style.setProperty('align-items', 'center', 'important');
+                    btn.style.setProperty('text-align', 'left', 'important');
+                    btn.querySelectorAll('div, p, span').forEach(el => {
+                        el.style.setProperty('justify-content', 'flex-start', 'important');
+                        el.style.setProperty('text-align', 'left', 'important');
+                        el.style.setProperty('margin-left', '0', 'important');
+                    });
+                });
+            }
+            ratakanKiriSidebar();
+            const observer = new MutationObserver(ratakanKiriSidebar);
+            observer.observe(doc.body, { childList: true, subtree: true });
+        })();
+        </script>
+        """,
+        height=0,
+    )
+
     user = st.session_state.user
     sudah_masuk = st.session_state.get("auth") is not None
 
@@ -78,13 +107,19 @@ def main():
         initials_raw = "".join([part[0] for part in nama_mentah.split()[:2]]).upper() or "T"
         initials = aman_html(initials_raw)
         nama_aman = aman_html(nama_mentah)
-        prodi_aman = aman_html(user.get("study_program", "Informatika"))
-        semester_aman = aman_html(user.get("semester", "Mahasiswa"))
+        prodi_raw = str(user.get("study_program") or "").strip()
+        sem_raw = user.get("semester", "")
+        if isinstance(sem_raw, int) or (isinstance(sem_raw, str) and sem_raw.strip().isdigit()):
+            sem_label = f"Semester {str(sem_raw).strip()}"
+        else:
+            sem_label = str(sem_raw or "").strip()
+        bagian_sub = [aman_html(x) for x in (prodi_raw, sem_label) if x]
+        sub_profil_html = " &bull; ".join(bagian_sub) if bagian_sub else "Mode Tamu"
         dom_pref = aman_html(user.get("dominant_preference", "Belum Dites"))
 
         st.markdown(
             f"""
-            <div style='background: #FFFFFF; border: 1px solid #E6E3DB; border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.02);'>
+            <div style='background: #FFFFFF; border: 1px solid #E6E3DB; border-radius: 10px; padding: 0.65rem 0.85rem; margin-bottom: 0.7rem; box-shadow: 0 1px 3px rgba(0,0,0,0.02);'>
                 <div style='display: flex; align-items: center; gap: 10px; margin-bottom: 0.5rem;'>
                     <div style='width: 32px; height: 32px; border-radius: 50%; background: #EDF5F4; border: 1px solid #D0E5E3; color: #18524B; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; justify-content: center;'>
                         {initials}
@@ -94,7 +129,7 @@ def main():
                             {nama_aman}
                         </div>
                         <div style='font-size: 0.75rem; color: #7A8490;'>
-                            {prodi_aman} &bull; {semester_aman}
+                            {sub_profil_html}
                         </div>
                     </div>
                 </div>
@@ -106,6 +141,17 @@ def main():
             """,
             unsafe_allow_html=True,
         )
+
+        if not sudah_masuk:
+            if st.button(
+                "\U0001f510  Masuk / Daftar",
+                key="nav_Masuk_Profil",
+                type="primary" if curr_page == "Masuk" else "secondary",
+                use_container_width=True,
+            ):
+                if st.session_state.current_page != "Masuk":
+                    st.session_state.current_page = "Masuk"
+                    st.rerun()
 
         # 3. Navigasi Kustom (Tanpa Radio Bullets)
         def nav_button(label: str, target: str, icon: str):
@@ -135,9 +181,7 @@ def main():
         nav_button("Profil & Pengaturan", "Profil", "👤")
         nav_button("Tes Preferensi", "Tes Preferensi", "🧭")
 
-        if not sudah_masuk:
-            nav_button("Masuk / Daftar", "Masuk", "🔐")
-        else:
+        if sudah_masuk:
             if st.button(
                 "🚪  Keluar",
                 key="nav_keluar",
@@ -155,7 +199,7 @@ def main():
                 st.rerun()
 
         st.markdown("<div class='sidebar-section-title'>Informasi</div>", unsafe_allow_html=True)
-        nav_button("Beranda", "Landing", "🏠")
+        nav_button("Pusat Belajar", "Landing", "🎓")
 
         # 4. Footer Sidebar
         st.markdown("<div style='height: 20px;'></div>", unsafe_allow_html=True)
@@ -163,7 +207,7 @@ def main():
             """
             <div style='font-size: 0.725rem; color: #9AA3AF; line-height: 1.45; border-top: 1px solid #E6E3DB; padding-top: 0.85rem;'>
                 <strong>SelarasBelajar.Lab</strong> &bull; v1.2 Editorial<br>
-                Core: <code>planner</code> &bull; <code>scheduler</code> &bull; <code>verifier (RB-05)</code>
+                Rencanakan &bull; Kerjakan &bull; Evaluasi
             </div>
             """,
             unsafe_allow_html=True,
