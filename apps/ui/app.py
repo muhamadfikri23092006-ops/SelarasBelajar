@@ -69,6 +69,22 @@ def main():
     )
 
     user = st.session_state.user
+    if st.session_state.get("auth") is None:
+        q_uid = str(st.query_params.get("uid") or "").strip()
+        q_tok = str(st.query_params.get("tok") or "").strip()
+        if q_uid and q_tok:
+            try:
+                from apps.ui.api_client import SelarasClient, SelarasAPIError
+                from apps.ui.halaman_masuk import ambil_base_url, _masuk_ke_sesi
+                from apps.ui.helpers import skor_server_ke_ui
+                _client = SelarasClient(base_url=ambil_base_url(), token=q_tok)
+                _profil = _client.ambil_profil(q_uid)
+                _skor_ui = skor_server_ke_ui(_profil["skor"])
+                _nama = str(_profil.get("nama") or q_uid)
+                _masuk_ke_sesi(_client, q_uid, _nama, _skor_ui, profil_server=_profil)
+            except Exception:
+                pass
+
     sudah_masuk = st.session_state.get("auth") is not None
 
     # Gerbang akses: tamu yang mengakses halaman terproteksi diarahkan ke Masuk
@@ -189,6 +205,10 @@ def main():
                 use_container_width=True,
             ):
                 st.session_state.auth = None
+                try:
+                    st.query_params.clear()
+                except Exception:
+                    pass
                 st.session_state.token_tampil = None
                 st.session_state.token_disimpan = False
                 st.session_state.tasks = []

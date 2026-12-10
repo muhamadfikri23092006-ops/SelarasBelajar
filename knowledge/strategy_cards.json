@@ -11,7 +11,7 @@
       "Gunakan gambar kecil atau warna untuk membedakan bagian."
     ],
     "suitable_for": "Strategi ini dapat dicoba oleh pengguna dengan preferensi Visual untuk membantu melihat gambaran besar suatu materi.",
-    "example_for_college_task": "UTS Basis Data: membuat mind map dengan topik Normalisasi dan cabang 1NF, 2NF, 3NF, dan BCNF."
+    "example_for_college_task": "Basis Data: merangkum materi normalisasi (1NF, 2NF, 3NF, BCNF) beserta contoh tabel dan dependensi fungsionalnya."
   },
   {
     "id": "V02",
@@ -25,7 +25,7 @@
       "Tambahkan label pada hubungan antar konsep."
     ],
     "suitable_for": "Strategi ini dapat dicoba oleh pengguna dengan preferensi Visual ketika materi memiliki banyak konsep yang saling berhubungan.",
-    "example_for_college_task": "Sistem Informasi: membuat concept map yang menghubungkan data, informasi, sistem, dan pengambilan keputusan."
+    "example_for_college_task": "Jaringan Komputer: memetakan hubungan perangkat jaringan (router, switch, access point, firewall, subnet) dan alur paket data."
   },
   {
     "id": "V03",

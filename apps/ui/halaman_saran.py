@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from datetime import datetime
 
@@ -54,38 +54,24 @@ def _tampilkan_kartu(daftar_kartu: list[dict]) -> None:
     if not daftar_kartu:
         st.info("Tidak ada kartu strategi yang cocok.")
         return
-    for kartu in daftar_kartu:
+    for nomor_kartu, kartu in enumerate(daftar_kartu, start=1):
         with st.container(border=True):
-            st.markdown(f"**{kartu['judul']}** · `{kartu['modalitas']}`")
+            st.markdown(f"{nomor_kartu}. **{kartu['judul']}** ? `{kartu['modalitas']}`")
             st.write(kartu["deskripsi"])
-            st.markdown(
-                "\n".join(f"{nomor}. {langkah}" for nomor, langkah in enumerate(kartu["langkah"], start=1))
-            )
-            st.caption(kartu["cocok_untuk"])
-            st.markdown(f"*Contoh:* {kartu['contoh']}")
-            st.caption(teks_sumber_kartu(kartu["sumber"]))
-
+            with st.expander("Lihat langkah & contoh", expanded=False):
+                st.markdown(
+                    "\n".join(f"{nomor}. {langkah}" for nomor, langkah in enumerate(kartu["langkah"], start=1))
+                )
+                st.caption(kartu["cocok_untuk"])
+                st.markdown(f"*Contoh:* {kartu['contoh']}")
+                st.caption(teks_sumber_kartu(kartu["sumber"]))
 
 def _tampilkan_penjelasan(saran: dict) -> None:
-    st.markdown("#### Penjelasan")
-    try:
-        st.caption(label_sumber_penjelasan(saran["sumber_penjelasan"]))
-    except ValueError:
-        st.caption("Penjelasan (sumber tidak dikenali)")
-    st.markdown(saran["penjelasan"])
-
-
+    """Bagian penjelasan disembunyikan sesuai kebutuhan UI."""
+    pass
 def _tampilkan_jejak(jejak: list[dict]) -> None:
-    with st.expander("Jejak proses"):
-        try:
-            for baris in format_jejak(jejak):
-                st.markdown(f"- {baris}")
-        except KeyError:
-            st.warning("Format jejak tidak dikenali. Lihat data mentah di bawah.")
-    with st.expander("Data jejak mentah"):
-        st.json(jejak)
-
-
+    """Jejak proses disembunyikan di UI pengguna."""
+    pass
 def render_saran() -> None:
     st.markdown("<div class='editorial-header-title'>Saran Strategi Belajar</div>", unsafe_allow_html=True)
     st.markdown(
@@ -118,7 +104,7 @@ def render_saran() -> None:
     if st.button("Minta saran", type="primary"):
         try:
             slot_dict = slot_ke_dict(st.session_state.free_slots)
-            hasil = client.minta_saran(tugas_id, slot_dict, MAKS_BLOK_SARAN_MENIT)
+            hasil = client.minta_saran(tugas_id, slot_dict, MAKS_BLOK_SARAN_MENIT, k=5)
         except ValueError as err:
             st.session_state.saran_terakhir = None
             st.session_state.saran_snapshot = None

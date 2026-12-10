@@ -218,41 +218,61 @@ def init_session_state():
         st.session_state.current_page = "Landing"
 
     # 3. State Tugas (Data Awal Realistis Akademik)
+    # Slot waktu luang persisten
+    if "free_slots" not in st.session_state:
+        st.session_state.free_slots = muat_slot_tersimpan()
+
     if "tasks" not in st.session_state:
         st.session_state.tasks = []
 
-    if "free_slots" not in st.session_state:
-        st.session_state.free_slots = []
+def _path_slot_tersimpan() -> Path:
+    """Lokasi file lokal untuk menyimpan jendela slot waktu luang agar persisten."""
+    kandidat = [
+        Path(__file__).resolve().parents[2] / "data" / "free_slots.json",
+        Path("data/free_slots.json"),
+    ]
+    for p in kandidat:
+        if p.parent.exists():
+            return p
+    return kandidat[0]
 
-    # 5. State Hasil Rencana Penjadwalan Terakhir
-    if "current_plan" not in st.session_state:
-        st.session_state.current_plan = None
 
-    if "selected_task_id" not in st.session_state:
-        st.session_state.selected_task_id = None
+def muat_slot_tersimpan() -> list[tuple[datetime, datetime]]:
+    """Memuat slot waktu luang dari data/free_slots.json jika tersedia."""
+    path = _path_slot_tersimpan()
+    if not path.exists():
+        return []
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    if not isinstance(raw, list):
+        return []
+    hasil: list[tuple[datetime, datetime]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        mulai_raw = item.get("mulai")
+        selesai_raw = item.get("selesai")
+        if not mulai_raw or not selesai_raw:
+            continue
+        try:
+            dt_mulai = datetime.fromisoformat(str(mulai_raw))
+            dt_selesai = datetime.fromisoformat(str(selesai_raw))
+        except ValueError:
+            continue
+        if dt_selesai > dt_mulai:
+            hasil.append((dt_mulai, dt_selesai))
+    return hasil
 
-    # 6. State AI Assistant (Chat History)
-    if "chat_history" not in st.session_state:
-        st.session_state.chat_history = [
-            {
-                "role": "assistant",
-                "content": (
-                    "Halo Intan! Saya **AI Selaras**, pendamping manajemen tugas dan ritme belajar akademikmu. "
-                    "Saya dapat membantumu membedah beban tugas, merekomendasikan strategi studi berdasarkan preferensi "
-                    "Visualmu, atau mengecek kecukupan waktu sebelum tenggat. "
-                    "Ada tugas atau perencanaan yang ingin kamu konsultasikan hari ini?"
-                ),
-            }
-        ]
 
-    # 7. State Refleksi Mingguan
-    if "reflections" not in st.session_state:
-        st.session_state.reflections = [
-            {
-                "tanggal": "14 November 2026",
-                "strategi_terbantu": "V01 - Mind Mapping",
-                "hambatan": "Sering terdistraksi saat mengerjakan tugas yang durasinya melebihi 60 menit berturut-turut tanpa jeda.",
-                "perbaikan": "Membatasi sesi pengerjaan tugas menjadi maksimal 45-60 menit menggunakan fitur penjadwalan blok otomatis.",
-                "skor_kepuasan": 4,
-            }
-        ]
+def simpan_slot_tersimpan(slots: list[tuple[datetime, datetime]]) -> None:
+    """Menyimpan daftar tuple slot (mulai, selesai) ke data/free_slots.json."""
+    path = _path_slot_tersimpan()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = [
+        {"mulai": mulai.isoformat(), "selesai": selesai.isoformat()}
+        for mulai, selesai in slots
+        if isinstance(mulai, datetime) and isinstance(selesai, datetime) and selesai > mulai
+    ]
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

@@ -354,7 +354,7 @@ def label_sumber_penjelasan(sumber: str) -> str:
 
 def teks_sumber_kartu(sumber: str | None) -> str:
     if sumber is None or not sumber.strip():
-        return "Sumber: belum dicantumkan"
+        return "Sumber: Disusun oleh Tim SelarasBelajar"
     return f"Sumber: {sumber.strip()}"
 
 

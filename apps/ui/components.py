@@ -18,6 +18,7 @@ from apps.ui.helpers import (
 from apps.ui.sumber_data import muat_tugas
 
 from apps.ui.data import (
+    simpan_slot_tersimpan,
     load_strategy_cards,
     format_duration,
     get_time_greeting,
@@ -561,10 +562,34 @@ def render_test_vark():
 
         submitted = st.form_submit_button("Hitung & Simpan Preferensi Belajar", type="primary")
         if submitted:
+            from apps.ui.helpers import petakan_skor_vark
             scores, dominant = calculate_vark_scores(answers)
             st.session_state.user["vark_scores"] = scores
             st.session_state.user["dominant_preference"] = dominant
             st.session_state.user["has_tested"] = True
+            client = _ambil_client_aktif()
+            auth = st.session_state.get("auth")
+            if client is not None and isinstance(auth, dict) and auth.get("user_id"):
+                try:
+                    skor_server = petakan_skor_vark(scores)
+                    profil_sekarang = st.session_state.user
+                    nama_simpan = str(profil_sekarang.get("name") or auth.get("nama") or "Pengguna").strip()
+                    prodi_simpan = str(profil_sekarang.get("study_program") or "Informatika").strip()
+                    try:
+                        sem_simpan = int(str(profil_sekarang.get("semester") or 1).strip().split()[-1])
+                    except (ValueError, IndexError):
+                        sem_simpan = 1
+                    blok_simpan = int(profil_sekarang.get("max_block_minutes") or 60)
+                    client.ubah_profil(
+                        auth["user_id"],
+                        nama_simpan,
+                        skor_server,
+                        program_studi=prodi_simpan,
+                        semester=sem_simpan,
+                        durasi_blok_maks=blok_simpan,
+                    )
+                except (SelarasAPIError, ValueError) as e:
+                    st.warning(f"Preferensi tersimpan di sesi, namun sinkronisasi server gagal: {e}")
             st.session_state.current_page = "Hasil Preferensi"
             st.rerun()
 
@@ -1471,6 +1496,7 @@ def render_planner():
                 with c_slot_del:
                     if st.button("Hapus", key=f"hapus_slot_{i}_{int(start.timestamp())}", use_container_width=True):
                         st.session_state.free_slots.pop(i)
+                        simpan_slot_tersimpan(st.session_state.free_slots)
                         st.rerun()
     with col_slot_right:
         st.markdown("<div style='font-size: 1.05rem; font-weight: 700; color: #181D20; margin-bottom: 0.5rem;'>Tambah Slot Waktu Luang</div>", unsafe_allow_html=True)
@@ -1499,6 +1525,7 @@ def render_planner():
                         )
                     else:
                         st.session_state.free_slots.append((dt_mulai, dt_selesai))
+                        simpan_slot_tersimpan(st.session_state.free_slots)
                         st.success("Slot waktu luang berhasil ditambahkan!")
                         st.rerun()
 
@@ -1586,7 +1613,7 @@ def render_planner():
         else:
             with st.spinner("Menjalankan pratinjau penjadwalan dari server..."):
                 try:
-                    slot_dict = []
+                    slot_dict = slot_ke_dict(st.session_state.free_slots)
                     resp = client.preview_jadwal(
                         st.session_state.selected_task_id, slot_dict, maks_blok
                     )
@@ -1604,7 +1631,7 @@ def render_planner():
 
     # Buang rencana basi sebelum menampilkan hasil pratinjau
     try:
-        slot_sekarang = []
+        slot_sekarang = slot_ke_dict(st.session_state.free_slots)
     except ValueError:
         slot_sekarang = None
 
@@ -1756,23 +1783,29 @@ def render_strategies():
         unsafe_allow_html=True,
     )
 
+    if "favorite_strategies" not in st.session_state or not isinstance(st.session_state.favorite_strategies, list):
+        st.session_state.favorite_strategies = []
+
+    fav_set = set(st.session_state.favorite_strategies)
     cards = load_strategy_cards()
     user_dom = st.session_state.user.get("dominant_preference", "Visual")
 
-    tab_labels = ["Semua", "Visual", "Aural/Auditory", "Read/Write", "Kinesthetic"]
+    tab_labels = ["Semua", "Favorit", "Visual", "Aural/Auditory", "Read/Write", "Kinesthetic"]
     tabs = st.tabs(tab_labels)
 
-    for tab, label in zip(tabs, tab_labels):
+    for tab_idx, (tab, label) in enumerate(zip(tabs, tab_labels)):
         with tab:
             if label == "Semua":
                 filtered = cards
+            elif label == "Favorit":
+                filtered = [c for c in cards if c.get("id") in fav_set]
             else:
                 filtered = [c for c in cards if label.lower() in c.get("modality", "").lower()]
 
             search_query = st.text_input(
                 f"Cari strategi ({label})",
                 placeholder="Ketik kata kunci nama strategi, mata kuliah, atau kata kunci...",
-                key=f"search_input_{label}",
+                key=f"search_input_{tab_idx}_{label}",
             )
             if search_query.strip():
                 q = search_query.lower()
@@ -1784,36 +1817,90 @@ def render_strategies():
                 ]
 
             if not filtered:
-                st.info("Tidak ada strategi yang sesuai dengan kata kunci pencarian.")
+                if label == "Favorit" and not search_query.strip():
+                    st.info("Belum ada strategi yang ditandai favorit. Klik tombol Favorit pada kartu strategi yang ingin disimpan.")
+                else:
+                    st.info("Tidak ada strategi yang sesuai dengan kata kunci pencarian.")
             else:
                 for c in filtered:
+                    cid = str(c.get("id", ""))
+                    is_fav = cid in fav_set
                     is_dom = user_dom.lower() in c.get("modality", "").lower()
                     badge_pref = "<span class='academic-pill pill-selesai'>Sesuai Preferensi Aktif</span>" if is_dom else ""
+                    btn_key = f"bookmark_{tab_idx}_{cid}"
 
-                    html_card = (
-                        f"<div class='editorial-card'>"
-                        f"<div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;'>"
-                        f"<div>"
-                        f"<span class='academic-pill pill-tag'>{c.get('id', '')} &bull; {c.get('modality', '')}</span>"
-                        f"<span style='font-size: 1.15rem; font-weight: 700; color: #181D20; margin-left: 0.5rem;'>"
-                        f"{c.get('strategy_name', '')}"
-                        f"</span>"
-                        f"</div>"
-                        f"{badge_pref}"
-                        f"</div>"
-                        f"<p style='color: #58626E; font-size: 0.925rem; line-height: 1.6; margin-bottom: 0.75rem;'>"
-                        f"{c.get('description', '')}"
-                        f"</p>"
-                        f"<div style='background: #F6F4EE; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; color: #38424D; margin-bottom: 0.5rem;'>"
-                        f"<div><strong>Cocok untuk:</strong> {c.get('suitable_for', '-')}</div>"
-                        f"<div style='margin-top: 0.25rem;'><strong>Contoh tugas:</strong> {c.get('example_for_college_task', '-')}</div>"
-                        f"</div>"
-                        f"</div>"
-                    )
-                    st.markdown(html_card, unsafe_allow_html=True)
-                    with st.expander(f"Langkah Penerapan Praktis: {c.get('strategy_name', '')}"):
-                        for idx, step in enumerate(c.get("how_to_apply", []), start=1):
-                            st.write(f"{idx}. {step}")
+                    fav_css = ""
+                    if is_fav:
+                        fav_css = f"""
+                        <style>
+                        .st-key-{btn_key} button,
+                        div[data-testid="stButton"]:has(button[kind="secondary"]) .st-key-{btn_key} button,
+                        div:has(> div > .st-key-{btn_key}) button {{
+                            background-color: #16A34A !important;
+                            background: #16A34A !important;
+                            border-color: #15803D !important;
+                            color: #FFFFFF !important;
+                        }}
+                        .st-key-{btn_key} button *,
+                        div:has(> div > .st-key-{btn_key}) button * {{
+                            color: #FFFFFF !important;
+                        }}
+                        .st-key-{btn_key} button:hover,
+                        div:has(> div > .st-key-{btn_key}) button:hover {{
+                            background-color: #15803D !important;
+                            background: #15803D !important;
+                            border-color: #166534 !important;
+                            color: #FFFFFF !important;
+                        }}
+                        </style>
+                        """
+
+                    with st.container(border=True):
+                        if fav_css:
+                            st.markdown(fav_css, unsafe_allow_html=True)
+
+                        col_head, col_btn = st.columns([0.82, 0.18], vertical_alignment="center")
+                        with col_head:
+                            st.markdown(
+                                f"<div style='display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem;'>"
+                                f"<span class='academic-pill pill-tag'>{aman_html(cid)} &bull; {aman_html(c.get('modality', ''))}</span>"
+                                f"<span style='font-size: 1.15rem; font-weight: 700; color: #181D20;'>"
+                                f"{aman_html(c.get('strategy_name', ''))}"
+                                f"</span>"
+                                f"{badge_pref}"
+                                f"</div>",
+                                unsafe_allow_html=True,
+                            )
+                        with col_btn:
+                            btn_label = "\u2605 Favorit" if is_fav else "\u2606 Favorit"
+                            if st.button(
+                                btn_label,
+                                key=btn_key,
+                                use_container_width=True,
+                                help="Simpan atau hapus dari daftar strategi favorit",
+                            ):
+                                if is_fav:
+                                    st.session_state.favorite_strategies = [
+                                        x for x in st.session_state.favorite_strategies if x != cid
+                                    ]
+                                else:
+                                    st.session_state.favorite_strategies.append(cid)
+                                st.rerun()
+
+                        st.markdown(
+                            f"<p style='color: #58626E; font-size: 0.925rem; line-height: 1.6; margin: 0.45rem 0 0.75rem 0;'>"
+                            f"{aman_html(c.get('description', ''))}"
+                            f"</p>"
+                            f"<div style='background: #F6F4EE; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; color: #38424D;'>"
+                            f"<div><strong>Cocok untuk:</strong> {aman_html(c.get('suitable_for', '-'))}</div>"
+                            f"<div style='margin-top: 0.25rem;'><strong>Contoh tugas:</strong> {aman_html(c.get('example_for_college_task', '-'))}</div>"
+                            f"</div>",
+                            unsafe_allow_html=True,
+                        )
+
+                        with st.expander(f"Langkah Penerapan Praktis: {c.get('strategy_name', '')}"):
+                            for idx, step in enumerate(c.get("how_to_apply", []), start=1):
+                                st.write(f"{idx}. {step}")
 
 
 # ==========================================

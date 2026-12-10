@@ -142,7 +142,7 @@ def susun_saran(
         {"langkah": "retrieve", "kartu_id": [item["id"] for item in kartu_terpilih]},
     ]
 
-    # 3. Penyusunan penjelasan (LLM hanya untuk TERJADWAL dengan guardrail & fallback)
+    # 3. Penyusunan penjelasan (LLM untuk konteks jadwal/strategi dengan guardrail & fallback)
     if rencana["status"] == "TERJADWAL":
         prompt_pengguna = _bangun_prompt_pengguna(
             jenis=tugas["jenis"],

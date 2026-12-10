@@ -32,6 +32,11 @@ def _masuk_ke_sesi(
         "user_id": user_id,
         "nama": nama,
     }
+    try:
+        st.query_params["uid"] = str(user_id)
+        st.query_params["tok"] = str(client.token())
+    except Exception:
+        pass
     st.session_state.user["name"] = nama
     st.session_state.user["vark_scores"] = skor_ui
     st.session_state.user["dominant_preference"] = preferensi_dominan(skor_ui)
