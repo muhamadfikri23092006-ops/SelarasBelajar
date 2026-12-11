@@ -47,7 +47,7 @@ def schedule_blocks(
         if sisa_estimasi <= 0:
             break
 
-        selesai_efektif = min(selesai, tenggat)
+        selesai_efektif = min(selesai, tenggat) if tenggat is not None else selesai
         if mulai >= selesai_efektif:
             continue
 

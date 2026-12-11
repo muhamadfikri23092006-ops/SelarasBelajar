@@ -201,10 +201,31 @@ def retrieve(
 
         kandidat.append((prioritas_jenis, skor_modalitas, item["id"], item))
 
-    # Urutkan:
-    # 1. Kecocokan eksplisit jenis tugas lebih tinggi (1 sebelum 0)
-    # 2. Skor modalitas VARK tertinggi lebih dulu
-    # 3. ID menaik secara leksikografis untuk determinisme saat seri
     kandidat.sort(key=lambda tup: (-tup[0], -tup[1], tup[2]))
+    terurut = [tup[3] for tup in kandidat]
+    if k <= 1 or len(terurut) <= 1:
+        return terurut[:k]
 
-    return [tup[3] for tup in kandidat[:k]]
+    hasil: list[dict[str, Any]] = [terurut[0]]
+    modalitas_terpakai: set[str] = {str(terurut[0].get("modalitas") or "").lower()}
+    terpakai_id: set[str] = {str(terurut[0].get("id") or id(terurut[0]))}
+
+    for item in terurut[1:]:
+        if len(hasil) >= k:
+            break
+        mod = str(item.get("modalitas") or "").lower()
+        cid = str(item.get("id") or id(item))
+        if cid not in terpakai_id and mod not in modalitas_terpakai:
+            hasil.append(item)
+            modalitas_terpakai.add(mod)
+            terpakai_id.add(cid)
+
+    for item in terurut[1:]:
+        if len(hasil) >= k:
+            break
+        cid = str(item.get("id") or id(item))
+        if cid not in terpakai_id:
+            hasil.append(item)
+            terpakai_id.add(cid)
+
+    return hasil[:k]

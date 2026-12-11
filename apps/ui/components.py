@@ -2206,8 +2206,20 @@ def render_profile():
     with col_p2:
         dom_raw = str(user.get("dominant_preference") or "Visual").strip()
         bagian_dom = [b.strip() for b in dom_raw.split("&") if b.strip()]
-        dom = "Multi Modal" if len(bagian_dom) >= 3 else dom_raw
         scores = user.get("vark_scores", {"Visual": 0, "Aural": 0, "Read/Write": 0, "Kinesthetic": 0})
+        _vals_p2 = []
+        if isinstance(scores, dict) and scores:
+            for _v in scores.values():
+                try:
+                    _vals_p2.append(float(_v or 0.0))
+                except (TypeError, ValueError):
+                    _vals_p2.append(0.0)
+        _is_mm_p2 = False
+        if _vals_p2 and max(_vals_p2) > 0:
+            _urut_p2 = sorted(_vals_p2, reverse=True)
+            if len(set(_vals_p2)) == 1 or (_urut_p2[0] - (_urut_p2[1] if len(_urut_p2) > 1 else 0.0)) < 2.0:
+                _is_mm_p2 = True
+        dom = "Multi Modal" if (len(bagian_dom) >= 3 or "multi" in dom_raw.lower() or _is_mm_p2) else dom_raw
         st.markdown(
             f"""
             <div class='editorial-card editorial-card-highlight'>
@@ -2251,9 +2263,17 @@ def render_profile():
 # ==========================================
 # 10. REFLEKSI MINGGUAN
 # ==========================================
+
+# ==========================================
+# 10. REFLEKSI MINGGUAN
+# ==========================================
+
 def render_reflection():
+    from apps.ui.reflection_store import add_reflection, delete_reflection_at, load_reflections
+
     if "reflections" not in st.session_state or not isinstance(st.session_state.reflections, list):
-        st.session_state.reflections = []
+        st.session_state.reflections = load_reflections()
+
     st.markdown("<div class='editorial-header-title'>Refleksi Belajar Mingguan</div>", unsafe_allow_html=True)
     st.markdown(
         "<div class='editorial-header-sub'>Evaluasi ritme belajar mandiri, efektivitas strategi studi, dan rencana penyesuaian pekan berikutnya.</div>",
@@ -2261,12 +2281,7 @@ def render_reflection():
     )
 
     st.markdown(
-        """
-        <div class='academic-notice'>
-            <strong>Proses Metakognitif:</strong> Refleksi berkala membantu mahasiswa membangun kesadaran ritme belajar mandiri 
-            dan memvalidasi apakah estimasi waktu serta strategi yang dicoba benar-benar membantu tugas perkuliahan.
-        </div>
-        """,
+        "<div class='academic-notice'><strong>Proses Metakognitif:</strong> Refleksi berkala membantu mahasiswa membangun kesadaran ritme belajar mandiri dan memvalidasi apakah estimasi waktu serta strategi yang dicoba benar-benar membantu tugas perkuliahan.</div>",
         unsafe_allow_html=True,
     )
 
@@ -2276,6 +2291,45 @@ def render_reflection():
         st.markdown("<div style='font-size: 1.1rem; font-weight: 700; color: #181D20; margin-bottom: 0.5rem;'>Catat Jurnal Refleksi Baru</div>", unsafe_allow_html=True)
         cards = load_strategy_cards()
         strategy_options = [f"{c['id']} - {c['strategy_name']}" for c in cards]
+        _user_ref = st.session_state.get("user") or {}
+        _dom_ref = str(_user_ref.get("dominant_preference") or "").strip()
+        _vark_ref = _user_ref.get("vark_scores") or {}
+        _low_dom = _dom_ref.lower()
+        _peta_mod = {
+            "visual": "visual",
+            "aural": "aural",
+            "read/write": "read/write",
+            "read_write": "read/write",
+            "kinesthetic": "kinesthetic",
+            "kinestetik": "kinesthetic",
+        }
+        _target_mod = None
+        if not any(t in _low_dom for t in ["multi", "fleksibel", "flexible", "&", "/"]):
+            if isinstance(_vark_ref, dict) and _vark_ref:
+                _bersih = {}
+                for _k, _v in _vark_ref.items():
+                    _mk = _peta_mod.get(str(_k).strip().lower())
+                    if _mk:
+                        try:
+                            _bersih[_mk] = float(_v or 0.0)
+                        except (TypeError, ValueError):
+                            _bersih[_mk] = 0.0
+                if _bersih:
+                    _urut = sorted(_bersih.items(), key=lambda x: x[1], reverse=True)
+                    _top_m, _top_v = _urut[0]
+                    _sec_v = _urut[1][1] if len(_urut) > 1 else 0.0
+                    if _top_v > 0 and (_top_v - _sec_v) >= 2.0:
+                        _target_mod = _top_m
+            if _target_mod is None:
+                _target_mod = _peta_mod.get(_low_dom)
+        if _target_mod is not None:
+            _opsi_terfilter = [
+                f"{c['id']} - {c['strategy_name']}"
+                for c in cards
+                if _peta_mod.get(str(c.get("modality", "")).strip().lower()) == _target_mod
+            ]
+            if _opsi_terfilter:
+                strategy_options = _opsi_terfilter
 
         with st.form("form_refleksi_editorial"):
             r_strat = st.selectbox("1. Strategi apa yang paling membantu minggu ini?", options=strategy_options)
@@ -2291,42 +2345,42 @@ def render_reflection():
 
             submit_r = st.form_submit_button("Simpan Refleksi Mingguan", type="primary")
             if submit_r:
-                if not r_kendala.strip() or not r_perbaikan.strip():
-                    st.error("Mohon lengkapi catatan kendala dan rencana perbaikan.")
-                else:
-                    new_ref = {
-                        "tanggal": format_date_id(datetime.now()),
-                        "strategi_terbantu": r_strat,
-                        "hambatan": r_kendala.strip(),
-                        "perbaikan": r_perbaikan.strip(),
-                        "skor_kepuasan": r_skor,
-                    }
-                    st.session_state.reflections.insert(0, new_ref)
-                    st.success("Refleksi mingguan berhasil disimpan!")
-                    st.rerun()
+                new_ref = {
+                    "strategi_terbantu": r_strat,
+                    "kendala": r_kendala.strip(),
+                    "perbaikan": r_perbaikan.strip(),
+                    "skor_kepuasan": int(r_skor),
+                }
+                st.session_state.reflections = add_reflection(new_ref, st.session_state.get("reflections"))
+                st.success("Refleksi mingguan berhasil disimpan.")
+                st.rerun()
 
     with col_hist:
         st.markdown("<div style='font-size: 1.1rem; font-weight: 700; color: #181D20; margin-bottom: 0.5rem;'>Riwayat Jurnal Refleksi</div>", unsafe_allow_html=True)
-        reflections = st.session_state.reflections
+        reflections = st.session_state.get("reflections") or load_reflections()
         if not reflections:
             st.info("Belum ada catatan refleksi tersimpan.")
         else:
-            for r in reflections:
-                st.markdown(
-                    f"""
-                    <div class='editorial-card'>
-                        <div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;'>
-                            <strong style='color: #181D20; font-size: 0.95rem;'>{r.get('tanggal', 'Catatan')}</strong>
-                            <span class='academic-pill pill-selesai'>Skor: {r.get('skor_kepuasan', 4)}/5</span>
-                        </div>
-                        <div style='font-size: 0.85rem; color: #18524B; font-weight: 600; margin-bottom: 0.35rem;'>
-                            Strategi: {r.get('strategi_terbantu', '-')}
-                        </div>
-                        <div style='font-size: 0.825rem; color: #58626E; line-height: 1.5;'>
-                            <strong>Kendala:</strong> {r.get('hambatan', '-')}<br>
-                            <strong>Rencana:</strong> {r.get('perbaikan', '-')}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+            for _r_idx, r in enumerate(list(reflections)):
+                _tgl = aman_html(str(r.get('tanggal', 'Catatan')))
+                _skor = aman_html(str(r.get('skor_kepuasan', 4)))
+                _strat = aman_html(str(r.get('strategi_terbantu', '-')))
+                _kend = aman_html(str(r.get('hambatan', '-')))
+                _renc = aman_html(str(r.get('perbaikan', '-')))
+                _card_html = (
+                    "<div class='editorial-card' style='margin-bottom: 0.55rem;'>"
+                    "<div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;'>"
+                    f"<strong style='color: #181D20; font-size: 0.95rem;'>{_tgl}</strong>"
+                    f"<span class='academic-pill pill-selesai'>Skor: {_skor}/5</span>"
+                    "</div>"
+                    f"<div style='font-size: 0.85rem; color: #18524B; font-weight: 600; margin-bottom: 0.35rem;'>Strategi: {_strat}</div>"
+                    "<div style='font-size: 0.825rem; color: #58626E; line-height: 1.5;'>"
+                    f"<strong>Kendala:</strong> {_kend}<br>"
+                    f"<strong>Rencana:</strong> {_renc}"
+                    "</div>"
+                    "</div>"
                 )
+                st.markdown(_card_html, unsafe_allow_html=True)
+                if st.button("Hapus Catatan", key=f"hapus_refleksi_{_r_idx}"):
+                    st.session_state.reflections = delete_reflection_at(_r_idx, st.session_state.get("reflections"))
+                    st.rerun()

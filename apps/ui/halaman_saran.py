@@ -22,6 +22,20 @@ def _ambil_client():
     return auth_state.get("client") if isinstance(auth_state, dict) else None
 
 
+def _tugas_sudah_dirancang_auto_planner(tugas: dict) -> bool:
+    if not isinstance(tugas, dict):
+        return False
+    status_rencana = str(tugas.get("status_rencana") or "").strip().upper()
+    blok = (
+        tugas.get("blok")
+        or tugas.get("blok_jadwal")
+        or tugas.get("blocks")
+        or tugas.get("jadwal")
+        or []
+    )
+    return status_rencana == "TERJADWAL" or bool(blok)
+
+
 def _format_waktu_blok(blok: dict) -> str:
     mulai = datetime.fromisoformat(blok["mulai"])
     selesai = datetime.fromisoformat(blok["selesai"])
@@ -56,7 +70,7 @@ def _tampilkan_kartu(daftar_kartu: list[dict]) -> None:
         return
     for nomor_kartu, kartu in enumerate(daftar_kartu, start=1):
         with st.container(border=True):
-            st.markdown(f"{nomor_kartu}. **{kartu['judul']}** ? `{kartu['modalitas']}`")
+            st.markdown(f"{nomor_kartu}. **{kartu['judul']}** · `{kartu['modalitas']}`")
             st.write(kartu["deskripsi"])
             with st.expander("Lihat langkah & contoh", expanded=False):
                 st.markdown(
@@ -66,12 +80,17 @@ def _tampilkan_kartu(daftar_kartu: list[dict]) -> None:
                 st.markdown(f"*Contoh:* {kartu['contoh']}")
                 st.caption(teks_sumber_kartu(kartu["sumber"]))
 
+
 def _tampilkan_penjelasan(saran: dict) -> None:
     """Bagian penjelasan disembunyikan sesuai kebutuhan UI."""
     pass
+
+
 def _tampilkan_jejak(jejak: list[dict]) -> None:
     """Jejak proses disembunyikan di UI pengguna."""
     pass
+
+
 def render_saran() -> None:
     st.markdown("<div class='editorial-header-title'>Saran Strategi Belajar</div>", unsafe_allow_html=True)
     st.markdown(
@@ -101,7 +120,15 @@ def render_saran() -> None:
     )
     st.session_state.selected_task_id = tugas_id
 
-    if st.button("Minta saran", type="primary"):
+    tugas_terpilih = peta_tugas[tugas_id]
+    sudah_terjadwal = _tugas_sudah_dirancang_auto_planner(tugas_terpilih)
+    if not sudah_terjadwal:
+        st.warning(
+            "Waktu belajar tugas ini belum dirancang di Auto-Planner. "
+            "Rancang dan konfirmasi jadwalnya dulu di halaman Rancang Jadwal sebelum meminta saran."
+        )
+
+    if st.button("Minta saran", type="primary", disabled=not sudah_terjadwal):
         try:
             slot_dict = slot_ke_dict(st.session_state.free_slots)
             hasil = client.minta_saran(tugas_id, slot_dict, MAKS_BLOK_SARAN_MENIT, k=5)
