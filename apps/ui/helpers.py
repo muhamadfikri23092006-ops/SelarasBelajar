@@ -112,14 +112,18 @@ def skor_server_ke_ui(skor: dict[str, int]) -> dict[str, int]:
 
 
 def preferensi_dominan(skor_ui: dict[str, int]) -> str:
-    """Menentukan modalitas VARK dominan mengikuti konvensi calculate_vark_scores di data.py."""
+    """Menentukan modalitas VARK dominan (atau gabungan seri dengan ' & ') dari skor UI."""
     if not isinstance(skor_ui, dict) or set(skor_ui.keys()) != set(_URUTAN_KUNCI_UI):
         raise ValueError(
             "Skor VARK UI harus memuat tepat empat kunci: Visual, Aural, Read/Write, dan Kinesthetic."
         )
 
     skor_terurut = {kunci: int(skor_ui[kunci]) for kunci in _URUTAN_KUNCI_UI}
-    return max(skor_terurut, key=lambda k: skor_terurut[k])
+    nilai_tertinggi = max(skor_terurut.values())
+    if nilai_tertinggi <= 0:
+        return "Belum Dites"
+    teratas = [kunci for kunci, nilai in skor_terurut.items() if nilai == nilai_tertinggi]
+    return " & ".join(teratas)
 
 
 def buat_slot_kosong(

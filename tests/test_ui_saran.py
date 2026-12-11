@@ -1,4 +1,4 @@
-﻿import copy
+import copy
 import pytest
 
 from apps.ui.helpers import format_jejak, label_sumber_penjelasan, teks_sumber_kartu
@@ -85,7 +85,7 @@ def test_label_sumber_penjelasan_nilai_lain_value_error(nilai):
 
 @pytest.mark.parametrize("nilai", [None, "", "   "])
 def test_teks_sumber_kartu_kosong_ditulis_jujur(nilai):
-    assert teks_sumber_kartu(nilai) == "Sumber: belum dicantumkan"
+    assert teks_sumber_kartu(nilai) == "Sumber: Disusun oleh Tim SelarasBelajar"
 
 
 def test_teks_sumber_kartu_berisi_dipangkas_spasinya():

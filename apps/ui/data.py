@@ -159,15 +159,24 @@ VARK_QUESTIONS = [
 ]
 
 
-def calculate_vark_scores(answers: dict[int, str]) -> tuple[dict[str, int], str]:
+def calculate_vark_scores(
+    answers: dict[int, str | list[str] | tuple[str, ...] | set[str]],
+) -> tuple[dict[str, int], str]:
     """
-    Menghitung skor distribusi VARK berdasarkan jawaban pengguna.
+    Menghitung skor distribusi VARK berdasarkan jawaban pengguna (tunggal atau banyak opsi per soal).
     Mengembalikan: (dict_skor, modalitas_dominan)
     """
     scores = {"Visual": 0, "Aural": 0, "Read/Write": 0, "Kinesthetic": 0}
-    for q_id, modality in answers.items():
-        if modality in scores:
-            scores[modality] += 1
+    for _, picked in answers.items():
+        if isinstance(picked, str):
+            modalities = [picked]
+        elif isinstance(picked, (list, tuple, set)):
+            modalities = list(picked)
+        else:
+            modalities = []
+        for modality in modalities:
+            if modality in scores:
+                scores[modality] += 1
 
     dominant = max(scores, key=lambda k: scores[k])
     return scores, dominant

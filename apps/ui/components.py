@@ -1,3 +1,4 @@
+from services.agent.strategy_ranker import rank_strategies_ml
 from apps.ui.api_client import SelarasAPIError
 from apps.ui.helpers import pesan_error_ramah, status_ui_ke_server
 from apps.ui.sumber_data import muat_tugas
@@ -546,22 +547,23 @@ def render_test_vark():
                 """,
                 unsafe_allow_html=True,
             )
-            choice_labels = [opt[0] for opt in item["options"]]
-            selected_label = st.radio(
-                label=f"Pilihan {idx + 1}",
-                options=choice_labels,
-                index=0,
-                key=f"q_{item['id']}",
-                label_visibility="collapsed",
-            )
-            for label, modality in item["options"]:
-                if label == selected_label:
-                    answers[item["id"]] = modality
-                    break
+            picked_modalities: list[str] = []
+            for opt_idx, (label, modality) in enumerate(item["options"]):
+                checked = st.checkbox(
+                    label=label,
+                    value=False,
+                    key=f"q_{item['id']}_opt_{opt_idx}",
+                )
+                if checked:
+                    picked_modalities.append(modality)
+            answers[item["id"]] = picked_modalities
             st.markdown("<div style='height: 1px; background: #EAE7DF; margin: 1.15rem 0 1.35rem 0;'></div>", unsafe_allow_html=True)
 
         submitted = st.form_submit_button("Hitung & Simpan Preferensi Belajar", type="primary")
         if submitted:
+            if not any(answers.values()):
+                st.warning("Pilih minimal satu opsi pada kuesioner sebelum menyimpan preferensi.")
+                st.stop()
             from apps.ui.helpers import petakan_skor_vark
             scores, dominant = calculate_vark_scores(answers)
             st.session_state.user["vark_scores"] = scores
@@ -606,7 +608,24 @@ def render_result_vark():
 
     user = st.session_state.user
     scores = user.get("vark_scores", {"Visual": 0, "Aural": 0, "Read/Write": 0, "Kinesthetic": 0})
-    dominant = user.get("dominant_preference", "Visual")
+    dominant_raw = str(user.get("dominant_preference") or "Visual").strip()
+    _bagian_dom = [b.strip() for b in dominant_raw.split("&") if b.strip()]
+    _is_mm = (
+        "multi modal" in dominant_raw.lower()
+        or len(_bagian_dom) >= 3
+        or (len(scores) == 4 and len(set(scores.values())) == 1 and max(scores.values()) > 0)
+    )
+    dominant = "Multi Modal" if _is_mm else dominant_raw
+    _headline_dom = (
+        "Kamu memiliki profil belajar Multi Modal (seimbang di berbagai modalitas)."
+        if _is_mm
+        else f"Preferensi {dominant} kamu saat ini lebih dominan."
+    )
+    _narasi_dom = (
+        "Kamu nyaman mengombinasikan berbagai pendekatan (visual, auditori, baca/tulis, dan praktik langsung) sesuai karakteristik materi. "
+        if _is_mm
+        else f"Kamu cenderung lebih nyaman dan efisien menyerap konsep abstrak melalui representasi dan sarana <strong>{dominant.lower()}</strong>. "
+    )
     total_answers = max(sum(scores.values()), 1)
 
     st.markdown(
@@ -616,10 +635,10 @@ def render_result_vark():
                 Hasil Kecenderungan Dominan
             </div>
             <div style='font-size: 1.65rem; font-weight: 700; color: #181D20; margin-bottom: 0.5rem;'>
-                Preferensi {dominant} kamu saat ini lebih dominan.
+                {_headline_dom}
             </div>
             <p style='color: #58626E; font-size: 0.95rem; line-height: 1.6; margin: 0;'>
-                Kamu cenderung lebih nyaman dan efisien menyerap konsep abstrak melalui representasi dan sarana <strong>{dominant.lower()}</strong>. 
+                {_narasi_dom}
                 Gunakan kecenderungan ini untuk memilih strategi studi yang selaras dengan mata kuliah aktifmu.
             </p>
         </div>
@@ -649,44 +668,79 @@ def render_result_vark():
 
     for col, (name, val, desc) in zip(cols, aspects):
         with col:
-            pct = int((val / total_answers) * 100)
-            st.markdown(
-                f"""
-                <div class='metric-card'>
-                    <div class='metric-label'>{name}</div>
-                    <div class='metric-val'>{val} <span style='font-size: 1rem; font-weight: 500; color: #58626E;'>poin</span></div>
-                    <div class='metric-delta'>{pct}% dari total refleksi</div>
-                    <div style='font-size: 0.775rem; color: #8B95A0; margin-top: 0.4rem;'>{desc}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            st.progress(val / total_answers)
+                pct = int((val / total_answers) * 100)
+                st.markdown(
+                    f"""
+                    <div class='metric-card'>
+                        <div class='metric-label'>{name}</div>
+                        <div class='metric-val'>{val} <span style='font-size: 1rem; font-weight: 500; color: #58626E;'>poin</span></div>
+                        <div class='metric-delta'>{pct}% dari total refleksi</div>
+                        <div style='font-size: 0.775rem; color: #8B95A0; margin-top: 0.4rem;'>{desc}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                st.progress(val / total_answers)
 
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown("<div style='font-size: 1.15rem; font-weight: 700; color: #181D20; margin-bottom: 0.85rem;'>Rekomendasi Strategi Awal untuk Dieksplorasi</div>", unsafe_allow_html=True)
     cards = load_strategy_cards()
-    recommended_cards = [c for c in cards if dominant.lower() in c.get("modality", "").lower()][:2]
-
-    card_cols = st.columns(len(recommended_cards) if recommended_cards else 1)
-    for col, c in zip(card_cols, recommended_cards):
-        with col:
-            st.markdown(
-                f"""
-                <div class='editorial-card'>
-                    <div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;'>
-                        <span class='academic-pill pill-tag'>{c.get('id', '')} &bull; {c.get('modality', '')}</span>
-                        <span class='academic-pill pill-selesai'>Disarankan</span>
-                    </div>
-                    <h4 style='margin: 0.25rem 0 0.5rem 0; color: #181D20;'>{c.get('strategy_name', '')}</h4>
-                    <p style='font-size: 0.875rem; color: #58626E; line-height: 1.5; margin-bottom: 0.75rem;'>{c.get('description', '')}</p>
-                    <div style='background: #F6F4EE; padding: 0.6rem 0.85rem; border-radius: 6px; font-size: 0.825rem; color: #38424D;'>
-                        <strong>Contoh kuliah:</strong> {c.get('example_for_college_task', '-')}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+    _bagian_dom = [b.strip().lower() for b in str(dominant or "").split("&") if b.strip()]
+    _is_multimodal = (
+        "multi modal" in str(dominant or "").lower()
+        or len(_bagian_dom) >= 3
+        or (len(scores) == 4 and len(set(scores.values())) == 1 and max(scores.values()) > 0)
+    )
+    if _is_multimodal:
+        recommended_cards = []
+        _dipakai = set()
+        for _mod in ["Visual", "Aural", "Read/Write", "Kinesthetic"]:
+            _cocok = next(
+                (
+                    c for c in cards
+                    if _mod.lower() in str(c.get("modality", "")).lower()
+                    and str(c.get("id", "")) not in _dipakai
+                ),
+                None,
             )
+            if _cocok is not None:
+                recommended_cards.append(_cocok)
+                _dipakai.add(str(_cocok.get("id", "")))
+        for c in cards:
+            if len(recommended_cards) >= 4:
+                break
+            if str(c.get("id", "")) not in _dipakai:
+                recommended_cards.append(c)
+                _dipakai.add(str(_c.get("id", "")))
+        recommended_cards = recommended_cards[:4]
+    else:
+        recommended_cards = [
+            c for c in cards
+            if any(m in str(c.get("modality", "")).lower() for m in (_bagian_dom or [str(dominant or "").lower()]))
+        ][:2]
+
+    _cols_per_row = 2 if len(recommended_cards) == 4 else max(1, len(recommended_cards))
+    for _i in range(0, max(1, len(recommended_cards)), _cols_per_row):
+            _baris_kartu = recommended_cards[_i:_i + _cols_per_row]
+            card_cols = st.columns(len(_baris_kartu) if _baris_kartu else 1)
+            for col, c in zip(card_cols, _baris_kartu):
+                with col:
+                    st.markdown(
+                        f"""
+                        <div class='editorial-card'>
+                            <div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;'>
+                                <span class='academic-pill pill-tag'>{c.get('id', '')} &bull; {c.get('modality', '')}</span>
+                                <span class='academic-pill pill-selesai'>Disarankan</span>
+                            </div>
+                            <h4 style='margin: 0.25rem 0 0.5rem 0; color: #181D20;'>{c.get('strategy_name', '')}</h4>
+                            <p style='font-size: 0.875rem; color: #58626E; line-height: 1.5; margin-bottom: 0.75rem;'>{c.get('description', '')}</p>
+                            <div style='background: #F6F4EE; padding: 0.6rem 0.85rem; border-radius: 6px; font-size: 0.825rem; color: #38424D;'>
+                                <strong>Contoh kuliah:</strong> {c.get('example_for_college_task', '-')}
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
 
     st.markdown("<br>", unsafe_allow_html=True)
     b1, b2, b3 = st.columns([1.2, 1.2, 1.2])
@@ -988,9 +1042,13 @@ def render_dashboard():
         },
     }
 
+    modalitas_aktif = [m.strip().lower() for m in dom.split("&") if m.strip()]
+    def cocok_modalitas(card_mod: str) -> bool:
+        cm = card_mod.lower()
+        return any(m in cm or cm in m for m in modalitas_aktif)
     def skor_kartu(card: dict):
         cid = str(card.get("id", "")).upper()
-        mod_cocok = dom.lower() in str(card.get("modality", "")).lower()
+        mod_cocok = cocok_modalitas(str(card.get("modality", "")))
         jenis_json = [str(j).lower() for j in (card.get("jenis_tugas") or [])]
         jenis_map = konteks_strategi.get(cid, {}).get("jenis", [])
         semua_jenis = jenis_json + jenis_map
@@ -1003,63 +1061,103 @@ def render_dashboard():
         )
         return (int(mod_cocok and tugas_cocok), int(mod_cocok), int(tugas_cocok))
 
-    card_recs = sorted(cards, key=skor_kartu, reverse=True)[:2]
-    strat_cols = st.columns(len(card_recs) if card_recs else 1)
-    for col_s, c in zip(strat_cols, card_recs):
-        with col_s:
-            cid = str(c.get("id", "")).upper()
-            mod_cocok = dom.lower() in str(c.get("modality", "")).lower()
-            jenis_json = [str(j).lower() for j in (c.get("jenis_tugas") or [])]
-            jenis_map = konteks_strategi.get(cid, {}).get("jenis", [])
-            tugas_cocok = bool(
-                jenis_tugas_aktif
-                and any(
-                    j in jenis_tugas_aktif.lower() or jenis_tugas_aktif.lower() in j
-                    for j in (jenis_json + jenis_map)
+    _reflections_dash = st.session_state.get('reflections') or []
+    ranked_cards = rank_strategies_ml(
+        cards=cards,
+        dominant_preference=dom,
+        task_type=jenis_tugas_aktif or '',
+        vark_scores=user.get('vark_scores') or {},
+        reflections=_reflections_dash,
+    )
+    _scores_vark = user.get('vark_scores') or {}
+    _all_four_equal = (
+        len(_scores_vark) == 4
+        and len(set(_scores_vark.values())) == 1
+        and max(_scores_vark.values()) > 0
+    )
+    _is_multi_modal_dash = ('multi modal' in dom.lower()) or (len(modalitas_aktif) >= 3) or _all_four_equal
+    _target_count = 4 if _is_multi_modal_dash else 2
+    card_recs = []
+    terpakai_ids = set()
+    _mod_targets = ['visual', 'aural', 'read/write', 'kinesthetic'] if _is_multi_modal_dash else modalitas_aktif[:2]
+    for mod_key in _mod_targets:
+        kandidat = next(
+            (
+                c for c in ranked_cards
+                if str(c.get('id', '')) not in terpakai_ids
+                and (mod_key in str(c.get('modality', '')).lower() or str(c.get('modality', '')).lower() in mod_key)
+            ),
+            None,
+        )
+        if kandidat is not None:
+            card_recs.append(kandidat)
+            terpakai_ids.add(str(kandidat.get('id', '')))
+    for c in ranked_cards:
+        if len(card_recs) >= _target_count:
+            break
+        if str(c.get('id', '')) not in terpakai_ids:
+            card_recs.append(c)
+            terpakai_ids.add(str(c.get('id', '')))
+    card_recs = card_recs[:_target_count]
+    _cols_per_row = 2 if len(card_recs) == 4 else max(1, len(card_recs))
+    for _row_start in range(0, max(1, len(card_recs)), _cols_per_row):
+        _row_cards = card_recs[_row_start:_row_start + _cols_per_row]
+        strat_cols = st.columns(len(_row_cards) if _row_cards else 1)
+        for col_s, c in zip(strat_cols, _row_cards):
+            with col_s:
+                cid = str(c.get("id", "")).upper()
+                mod_cocok = cocok_modalitas(str(c.get("modality", "")))
+                jenis_json = [str(j).lower() for j in (c.get("jenis_tugas") or [])]
+                jenis_map = konteks_strategi.get(cid, {}).get("jenis", [])
+                tugas_cocok = bool(
+                    jenis_tugas_aktif
+                    and any(
+                        j in jenis_tugas_aktif.lower() or jenis_tugas_aktif.lower() in j
+                        for j in (jenis_json + jenis_map)
+                    )
                 )
-            )
 
-            if mod_cocok and tugas_cocok:
-                badge_kanan = f"Cocok: {aman_html(dom)} &bull; {aman_html(jenis_tugas_aktif)}"
-                alasan_teks = (
-                    f"Selaras dengan preferensi <strong>{aman_html(dom)}</strong> dan efektif untuk "
-                    f"tugas bertipe <strong>{aman_html(jenis_tugas_aktif)}</strong>."
+                if mod_cocok and tugas_cocok:
+                    badge_kanan = f"Skor ML {int(round(float(c.get('ml_fit_score', 0.5)) * 100))}% &bull; {aman_html(jenis_tugas_aktif)}"
+                    alasan_teks = (
+                        f"Selaras dengan preferensi <strong>{aman_html(dom)}</strong> dan efektif untuk "
+                        f"tugas bertipe <strong>{aman_html(jenis_tugas_aktif)}</strong>."
+                    )
+                elif mod_cocok:
+                    badge_kanan = f"Sesuai Preferensi {aman_html(dom)}"
+                    alasan_teks = f"Mendukung cara belajarmu yang dominan <strong>{aman_html(dom)}</strong>."
+                else:
+                    badge_kanan = f"Relevan: {aman_html(jenis_tugas_aktif or 'Tugas Aktif')}"
+                    alasan_teks = f"Alur kerjanya sesuai untuk karakter tugas <strong>{aman_html(jenis_tugas_aktif or 'kuliah')}</strong>."
+
+                kapan_teks = (
+                    konteks_strategi.get(cid, {}).get("kapan")
+                    or str(c.get("suitable_for") or "").strip()
+                    or "Cocok digunakan saat memetakan struktur inti tugas sebelum mulai mengerjakan."
                 )
-            elif mod_cocok:
-                badge_kanan = f"Sesuai Preferensi {aman_html(dom)}"
-                alasan_teks = f"Mendukung cara belajarmu yang dominan <strong>{aman_html(dom)}</strong>."
-            else:
-                badge_kanan = f"Relevan: {aman_html(jenis_tugas_aktif or 'Tugas Aktif')}"
-                alasan_teks = f"Alur kerjanya sesuai untuk karakter tugas <strong>{aman_html(jenis_tugas_aktif or 'kuliah')}</strong>."
 
-            kapan_teks = (
-                konteks_strategi.get(cid, {}).get("kapan")
-                or str(c.get("suitable_for") or "").strip()
-                or "Cocok digunakan saat memetakan struktur inti tugas sebelum mulai mengerjakan."
-            )
-
-            st.markdown(
-                f"""
-                <div class='editorial-card' style='padding: 1.15rem 1.35rem; height: 100%;'>
-                    <div style='display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0.35rem;'>
-                        <span class='academic-pill pill-tag'>{aman_html(cid)} &bull; {aman_html(c.get('modality', ''))}</span>
-                        <span style='font-size: 0.74rem; color: #18524B; font-weight: 600; text-align: right;'>{badge_kanan}</span>
+                st.markdown(
+                    f"""
+                    <div class='editorial-card' style='padding: 1.15rem 1.35rem; height: 100%;'>
+                        <div style='display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0.35rem;'>
+                            <span class='academic-pill pill-tag'>{aman_html(cid)} &bull; {aman_html(c.get('modality', ''))}</span>
+                            <span style='font-size: 0.74rem; color: #18524B; font-weight: 600; text-align: right;'>{badge_kanan}</span>
+                        </div>
+                        <h4 style='margin: 0.25rem 0 0.4rem 0; color: #181D20; font-size: 1.05rem;'>{aman_html(c.get('strategy_name', ''))}</h4>
+                        <p style='font-size: 0.84rem; color: #58626E; line-height: 1.5; margin-bottom: 0.55rem;'>
+                            {aman_html(c.get('description', ''))}
+                        </p>
+                        <div style='border-top: 1px solid #ECE9E1; padding-top: 0.5rem; margin-bottom: 0.55rem; font-size: 0.79rem; color: #38424D; line-height: 1.45;'>
+                            <div style='margin-bottom: 0.25rem;'><strong>Alasan:</strong> {alasan_teks}</div>
+                            <div><strong>Kapan digunakan:</strong> {aman_html(kapan_teks)}</div>
+                        </div>
+                        <div style='background: #F6F4EE; padding: 0.45rem 0.7rem; border-radius: 6px; font-size: 0.79rem; color: #38424D;'>
+                            <strong>Contoh:</strong> {aman_html(c.get('example_for_college_task', '-'))}
+                        </div>
                     </div>
-                    <h4 style='margin: 0.25rem 0 0.4rem 0; color: #181D20; font-size: 1.05rem;'>{aman_html(c.get('strategy_name', ''))}</h4>
-                    <p style='font-size: 0.84rem; color: #58626E; line-height: 1.5; margin-bottom: 0.55rem;'>
-                        {aman_html(c.get('description', ''))}
-                    </p>
-                    <div style='border-top: 1px solid #ECE9E1; padding-top: 0.5rem; margin-bottom: 0.55rem; font-size: 0.79rem; color: #38424D; line-height: 1.45;'>
-                        <div style='margin-bottom: 0.25rem;'><strong>Alasan:</strong> {alasan_teks}</div>
-                        <div><strong>Kapan digunakan:</strong> {aman_html(kapan_teks)}</div>
-                    </div>
-                    <div style='background: #F6F4EE; padding: 0.45rem 0.7rem; border-radius: 6px; font-size: 0.79rem; color: #38424D;'>
-                        <strong>Contoh:</strong> {aman_html(c.get('example_for_college_task', '-'))}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+                    """,
+                    unsafe_allow_html=True,
+                )
 
     if st.button("Eksplorasi Katalog Strategi", use_container_width=True):
         st.session_state.current_page = "Strategi"
@@ -1957,7 +2055,9 @@ def render_ai_assistant():
             st.markdown(effective_query)
 
         user = st.session_state.user
-        dom = user.get("dominant_preference", "Visual")
+        dom_raw = str(user.get("dominant_preference") or "Visual").strip()
+        bagian_dom = [b.strip() for b in dom_raw.split("&") if b.strip()]
+        dom = "Multi Modal" if len(bagian_dom) >= 3 else dom_raw
         active_tasks = [t for t in st.session_state.tasks if t.get("status") != "Selesai"]
         query_low = effective_query.lower()
 
@@ -2104,7 +2204,9 @@ def render_profile():
                         st.rerun()
 
     with col_p2:
-        dom = user.get("dominant_preference", "Visual")
+        dom_raw = str(user.get("dominant_preference") or "Visual").strip()
+        bagian_dom = [b.strip() for b in dom_raw.split("&") if b.strip()]
+        dom = "Multi Modal" if len(bagian_dom) >= 3 else dom_raw
         scores = user.get("vark_scores", {"Visual": 0, "Aural": 0, "Read/Write": 0, "Kinesthetic": 0})
         st.markdown(
             f"""
@@ -2150,6 +2252,8 @@ def render_profile():
 # 10. REFLEKSI MINGGUAN
 # ==========================================
 def render_reflection():
+    if "reflections" not in st.session_state or not isinstance(st.session_state.reflections, list):
+        st.session_state.reflections = []
     st.markdown("<div class='editorial-header-title'>Refleksi Belajar Mingguan</div>", unsafe_allow_html=True)
     st.markdown(
         "<div class='editorial-header-sub'>Evaluasi ritme belajar mandiri, efektivitas strategi studi, dan rencana penyesuaian pekan berikutnya.</div>",

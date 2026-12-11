@@ -288,15 +288,20 @@ def test_skor_server_ke_ui_kunci_salah_melempar_value_error(skor_salah):
             {"Visual": 2, "Aural": 7, "Read/Write": 4, "Kinesthetic": 3},
             "Aural",
         ),
-        # Seri semua sama -> urutan tetap Visual
+        # Seri semua sama -> digabung sesuai urutan kunci UI
         (
             {"Visual": 4, "Aural": 4, "Read/Write": 4, "Kinesthetic": 4},
-            "Visual",
+            "Visual & Aural & Read/Write & Kinesthetic",
         ),
-        # Seri antara Aural dan Kinesthetic -> Aural menang karena urutan tetap
+        # Seri dua modalitas -> digabung dengan ' & '
         (
             {"Visual": 1, "Aural": 5, "Read/Write": 2, "Kinesthetic": 5},
-            "Aural",
+            "Aural & Kinesthetic",
+        ),
+        # Seri Read/Write & Kinesthetic
+        (
+            {"Visual": 0, "Aural": 0, "Read/Write": 8, "Kinesthetic": 8},
+            "Read/Write & Kinesthetic",
         ),
     ],
 )
