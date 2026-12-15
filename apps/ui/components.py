@@ -1690,11 +1690,13 @@ def render_planner():
         maks_blok = st.slider(
             "Batas Maksimal Durasi per Blok Belajar (Menit)",
             min_value=15,
+            key="slider_maks_blok_jadwal",
             max_value=120,
             value=st.session_state.user.get("max_block_minutes", 60),
             step=15,
             help="Menjaga fokus belajar tetap optimal dengan membatasi sesi pengerjaan maksimal 45-60 menit.",
         )
+        st.session_state["maks_blok_aktif"] = maks_blok
     with c_p2:
         st.write("")
         st.write("")
@@ -1818,17 +1820,6 @@ def render_planner():
 
             st.caption(f"Total durasi sesi terjadwal: **{format_duration(total_terjadwal)}** ({total_terjadwal} menit).")
 
-        verif = plan.get("verifikasi", {})
-        with st.expander("Laporan Verifikasi Aturan (Schedule Verifier)"):
-            st.write(f"- Status Valid: `{verif.get('valid')}`")
-            pelanggaran = verif.get("pelanggaran", [])
-            if not pelanggaran:
-                st.write("- Seluruh constraint terpenuhi: durasi per blok tidak melebihi batas, tidak ada tumpang tindih, dan tidak melewati tenggat waktu.")
-            else:
-                st.write("- Pelanggaran yang terdeteksi:")
-                for p in pelanggaran:
-                    st.write(f"  * `{p}`")
-
         auth_state = st.session_state.get("auth")
         client = auth_state.get("client") if isinstance(auth_state, dict) else None
         if st.button(
@@ -1858,8 +1849,6 @@ def render_planner():
                         )
                     else:
                         st.success("Jadwal tersimpan.")
-        st.caption("Jadwal dihitung ulang oleh server saat konfirmasi (RB-04).")
-
 
 # ==========================================
 # 7. STRATEGI BELAJAR (KNOWLEDGE BASE)
@@ -2158,6 +2147,7 @@ def render_profile():
             p_blok = st.slider(
                 "Default Durasi Maksimal per Blok Belajar (Menit)",
                 min_value=15,
+            key="slider_maks_blok_profil",
                 max_value=120,
                 value=user.get("max_block_minutes", 60),
                 step=15,
@@ -2293,41 +2283,39 @@ def render_reflection():
         strategy_options = [f"{c['id']} - {c['strategy_name']}" for c in cards]
         _user_ref = st.session_state.get("user") or {}
         _dom_ref = str(_user_ref.get("dominant_preference") or "").strip()
-        _vark_ref = _user_ref.get("vark_scores") or {}
         _low_dom = _dom_ref.lower()
         _peta_mod = {
             "visual": "visual",
+            "v": "visual",
             "aural": "aural",
+            "a": "aural",
             "read/write": "read/write",
             "read_write": "read/write",
+            "read write": "read/write",
+            "r": "read/write",
             "kinesthetic": "kinesthetic",
             "kinestetik": "kinesthetic",
+            "k": "kinesthetic",
+        }
+        _prefix_mod = {
+            "visual": "v",
+            "aural": "a",
+            "read/write": "r",
+            "kinesthetic": "k",
         }
         _target_mod = None
         if not any(t in _low_dom for t in ["multi", "fleksibel", "flexible", "&", "/"]):
-            if isinstance(_vark_ref, dict) and _vark_ref:
-                _bersih = {}
-                for _k, _v in _vark_ref.items():
-                    _mk = _peta_mod.get(str(_k).strip().lower())
-                    if _mk:
-                        try:
-                            _bersih[_mk] = float(_v or 0.0)
-                        except (TypeError, ValueError):
-                            _bersih[_mk] = 0.0
-                if _bersih:
-                    _urut = sorted(_bersih.items(), key=lambda x: x[1], reverse=True)
-                    _top_m, _top_v = _urut[0]
-                    _sec_v = _urut[1][1] if len(_urut) > 1 else 0.0
-                    if _top_v > 0 and (_top_v - _sec_v) >= 2.0:
-                        _target_mod = _top_m
-            if _target_mod is None:
-                _target_mod = _peta_mod.get(_low_dom)
+            _target_mod = _peta_mod.get(_low_dom)
         if _target_mod is not None:
-            _opsi_terfilter = [
-                f"{c['id']} - {c['strategy_name']}"
-                for c in cards
-                if _peta_mod.get(str(c.get("modality", "")).strip().lower()) == _target_mod
-            ]
+            _want_prefix = _prefix_mod.get(_target_mod, "")
+            _opsi_terfilter = []
+            for c in cards:
+                _cid = str(c.get("id") or "").strip()
+                _raw_mod = str(c.get("modality") or c.get("modalitas") or "").strip().lower()
+                _norm_mod = _peta_mod.get(_raw_mod, "")
+                _cocok_id = bool(_want_prefix) and _cid.lower().startswith(_want_prefix)
+                if _norm_mod == _target_mod or _cocok_id:
+                    _opsi_terfilter.append(f"{_cid} - {c['strategy_name']}")
             if _opsi_terfilter:
                 strategy_options = _opsi_terfilter
 

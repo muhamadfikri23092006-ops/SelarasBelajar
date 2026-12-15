@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from datetime import datetime
 
@@ -17,10 +17,22 @@ from apps.ui.helpers import (
 MAKS_BLOK_SARAN_MENIT = 60
 
 
+def _ambil_maks_blok_menit() -> int:
+    nilai_slider = st.session_state.get("maks_blok_aktif")
+    if nilai_slider is None:
+        nilai_slider = st.session_state.get("maks_blok_menit")
+    if isinstance(nilai_slider, (int, float)) and int(nilai_slider) > 0:
+        return int(nilai_slider)
+    snap = st.session_state.get("current_plan_snapshot")
+    if isinstance(snap, dict) and isinstance(snap.get("maks_blok_menit"), (int, float)):
+        if int(snap["maks_blok_menit"]) > 0:
+            return int(snap["maks_blok_menit"])
+    return MAKS_BLOK_SARAN_MENIT
+
+
 def _ambil_client():
     auth_state = st.session_state.get("auth")
     return auth_state.get("client") if isinstance(auth_state, dict) else None
-
 
 def _tugas_sudah_dirancang_auto_planner(tugas: dict) -> bool:
     if not isinstance(tugas, dict):
@@ -131,7 +143,9 @@ def render_saran() -> None:
     if st.button("Minta saran", type="primary", disabled=not sudah_terjadwal):
         try:
             slot_dict = slot_ke_dict(st.session_state.free_slots)
-            hasil = client.minta_saran(tugas_id, slot_dict, MAKS_BLOK_SARAN_MENIT, k=5)
+            _val = _ambil_maks_blok_menit()
+            print(f"[KLIK SARAN] tugas={tugas_id} maks={_val} aktif={st.session_state.get('maks_blok_aktif')} slider={st.session_state.get('slider_maks_blok_jadwal')}")
+            hasil = client.minta_saran(tugas_id, slot_dict, _val, k=5)
         except ValueError as err:
             st.session_state.saran_terakhir = None
             st.session_state.saran_snapshot = None
@@ -145,7 +159,7 @@ def render_saran() -> None:
             st.session_state.saran_snapshot = {
                 "tugas_id": tugas_id,
                 "slot": slot_dict,
-                "maks_blok_menit": MAKS_BLOK_SARAN_MENIT,
+                "maks_blok_menit": _ambil_maks_blok_menit(),
             }
 
     try:
@@ -153,7 +167,7 @@ def render_saran() -> None:
     except ValueError:
         slot_sekarang = None
     if not rencana_masih_berlaku(
-        st.session_state.get("saran_snapshot"), tugas_id, slot_sekarang, MAKS_BLOK_SARAN_MENIT
+        st.session_state.get("saran_snapshot"), tugas_id, slot_sekarang, _ambil_maks_blok_menit()
     ):
         st.session_state.saran_terakhir = None
         st.session_state.saran_snapshot = None

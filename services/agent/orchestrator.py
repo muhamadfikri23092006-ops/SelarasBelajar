@@ -308,6 +308,7 @@ def susun_saran(
     maks_blok_menit: int = 60,
 ) -> dict[str, Any]:
     """Menjalankan alur deterministik plan_task -> retrieve -> penjelasan dengan guardrail & fallback."""
+    print(f"[DEBUG ORCH] tugas_id={tugas.get('id')} maks_blok_menit={maks_blok_menit} slot={slot_kosong}")
     slot_salinan = list(slot_kosong)
     kartu_masukan = list(kartu) if kartu is not None else None
 
