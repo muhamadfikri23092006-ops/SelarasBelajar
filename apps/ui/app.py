@@ -226,7 +226,7 @@ def main():
         st.markdown(
             """
             <div style='font-size: 0.725rem; color: #9AA3AF; line-height: 1.45; border-top: 1px solid #E6E3DB; padding-top: 0.85rem;'>
-                <strong>SelarasBelajar.Lab</strong> &bull; v1.2 Editorial<br>
+                <strong>SelarasBelajar.Lab</strong><br>
                 Rencanakan &bull; Kerjakan &bull; Evaluasi
             </div>
             """,
